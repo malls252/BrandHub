@@ -31,10 +31,6 @@ import {
 
 export default function ContentPillars({
   onShowToast,
-  onOpenNewContentModal,
-  onAddCard,
-  setActiveTab,
-  currentUser,
 }) {
   const shouldReduceMotion = useReducedMotion();
   const [selectedPillarId, setSelectedPillarId] = useState("all");
@@ -80,37 +76,6 @@ export default function ContentPillars({
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  // Otomatis masukkan ide sebagai draft baru ke Kanban Content Planner
-  const handleCreateDraftFromIdea = (idea, pillar) => {
-    const newCard = {
-      id: `card-${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-      title: idea.title,
-      pillar: pillar.name,
-      platform: idea.platform?.includes("TikTok")
-        ? "TikTok"
-        : idea.platform?.includes("YouTube")
-        ? "YouTube"
-        : "Instagram",
-      status: "draft",
-      scheduledDate: new Date().toISOString().split("T")[0],
-      scheduledTime: "12:00",
-      assignee: currentUser?.name || "Tim Kreatif",
-      priority: "Medium",
-      designUrl: "",
-      notes: `Hook Pembuka: "${idea.hook}"\nFormat Target: ${idea.format}\nFokus Teknologi: ${idea.techFocus}`,
-      tags: [pillar.name, idea.techFocus, ...(idea.tags || [])],
-      comments: [],
-      needsRevision: false,
-    };
-
-    onAddCard?.(newCard);
-    onShowToast?.({
-      type: "success",
-      message: `Draf untuk pilar "${pillar.name}" berhasil otomatis masuk ke Draft Kanban!`,
-    });
-    setActiveTab?.("content-planner");
-  };
-
   // Filter Pillars and Ideas
   const filteredPillars = contentPillars
     .filter((p) => selectedPillarId === "all" || p.id === selectedPillarId)
@@ -154,16 +119,6 @@ export default function ContentPillars({
               solusi kebutuhan produk, kredibilitas infrastruktur, keamanan data, dan kedekatan interaksi komunitas.
             </p>
           </div>
-
-          <motion.button
-            whileHover={{ scale: 1.025, y: -1 }}
-            whileTap={{ scale: 0.975 }}
-            onClick={() => onOpenNewContentModal?.("draft")}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#1571DC] to-[#0A4BA8] hover:from-[#1571DC] hover:to-[#1571DC] text-white text-xs font-semibold shrink-0 shadow-lg shadow-[#1571DC]/20 transition-all flex items-center gap-2 border border-[#82C8F9]/40 self-start md:self-center cursor-pointer"
-          >
-            <FiPlus className="w-4 h-4" />
-            <span>Buat Konten Baru</span>
-          </motion.button>
         </div>
 
         {/* Visual Ratio Distribution Bar */}
@@ -482,16 +437,6 @@ export default function ContentPillars({
                               <span>Salin Hook</span>
                             </>
                           )}
-                        </motion.button>
-
-                        <motion.button
-                          whileHover={shouldReduceMotion ? {} : { scale: 1.02 }}
-                          whileTap={shouldReduceMotion ? {} : { scale: 0.95 }}
-                          onClick={() => handleCreateDraftFromIdea(idea, pillar)}
-                          className="py-1.5 px-2 rounded-xl bg-[#1571DC] hover:bg-[#0A4BA8] text-white text-xs font-semibold shadow transition-all flex items-center justify-center gap-1 border border-[#82C8F9]/30 cursor-pointer"
-                        >
-                          <FiPlus className="w-3.5 h-3.5" />
-                          <span>Jadikan Draf</span>
                         </motion.button>
                       </div>
                     </motion.div>

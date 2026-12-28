@@ -1,76 +1,20 @@
-import React, { useState, useEffect, useRef } from "react";
+import React from "react";
 import {
   FiLayers,
-  FiColumns,
   FiSliders,
   FiUsers,
   FiCpu,
   FiClock,
   FiBookOpen,
   FiArrowRight,
-  FiServer,
-  FiShield,
-  FiCheckCircle,
-  FiEdit,
-  FiSend,
-  FiZap,
 } from "react-icons/fi";
-import { motion, useInView, useReducedMotion } from "framer-motion";
-import { brandInfo } from "../../data/brandData";
-
-function AnimatedNumber({ value }) {
-  const [displayValue, setDisplayValue] = useState(0);
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, amount: 0.3 });
-  const shouldReduceMotion = useReducedMotion();
-
-  useEffect(() => {
-    if (shouldReduceMotion) {
-      setDisplayValue(value);
-      return;
-    }
-
-    if (!isInView) return;
-    const target = parseInt(value, 10) || 0;
-    if (target === 0) {
-      setDisplayValue(0);
-      return;
-    }
-
-    let start = 0;
-    const duration = 650;
-    const stepTime = Math.max(16, Math.floor(duration / target));
-
-    const timer = setInterval(() => {
-      start += 1;
-      setDisplayValue(start);
-      if (start >= target) clearInterval(timer);
-    }, stepTime);
-
-    return () => clearInterval(timer);
-  }, [isInView, value, shouldReduceMotion]);
-
-  return <span ref={ref}>{displayValue}</span>;
-}
+import { motion, useReducedMotion } from "framer-motion";
 
 export default function Dashboard({
   setActiveTab,
-  kanbanCards,
-  onOpenNewContentModal,
   currentUser,
-  onOpenProfileModal,
-  onShowToast,
 }) {
   const shouldReduceMotion = useReducedMotion();
-
-  // Hitung metrik pipeline (Draft -> Revisi -> Review -> Siap Post -> Sudah Post)
-  const stats = {
-    draft: kanbanCards.filter((c) => c.status === "draft").length,
-    revision: kanbanCards.filter((c) => c.status === "revision").length,
-    review: kanbanCards.filter((c) => c.status === "review").length,
-    ready: kanbanCards.filter((c) => c.status === "ready").length,
-    published: kanbanCards.filter((c) => c.status === "published").length,
-  };
 
   const quickLinks = [
     {
@@ -86,20 +30,6 @@ export default function Dashboard({
       desc: "Struktur materi: Edukasi, Solusi, Infrastruktur, Trust & Security, Engagement & Brand.",
       icon: FiLayers,
       badge: "5 Pilar",
-    },
-    {
-      id: "content-ideas",
-      title: "Pengajuan Ide Konten",
-      desc: "Bank ide dan usulan konten baru dari tim pelaksana untuk ditinjau dan disetujui Reviewer.",
-      icon: FiSend,
-      badge: "Ide & Review",
-    },
-    {
-      id: "content-planner",
-      title: "Content Planner Kanban",
-      desc: "Alur kerja 5 kolom: Draft Design -> Revisi -> Review -> Siap Post -> Sudah Post.",
-      icon: FiColumns,
-      badge: "Papan Kerja",
     },
     {
       id: "posting-schedule",
@@ -159,121 +89,10 @@ export default function Dashboard({
               Pusat standardisasi identitas visual, pilar konten teknis, dan koordinasi alur kerja publikasi media sosial Computing ID.
             </p>
           </div>
-
-          <div className="flex items-center gap-2.5 flex-wrap self-start md:self-center shrink-0">
-            <motion.button
-              whileHover={shouldReduceMotion ? {} : { scale: 1.025, y: -1 }}
-              whileTap={shouldReduceMotion ? {} : { scale: 0.975 }}
-              onClick={() => onOpenNewContentModal("draft")}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#1571DC] to-[#0A4BA8] hover:from-[#1571DC] hover:to-[#1571DC] text-white text-xs font-semibold shadow-lg shadow-[#1571DC]/25 transition-all flex items-center gap-2 border border-[#82C8F9]/40 cursor-pointer"
-            >
-              <FiEdit className="w-4 h-4" />
-              <span>Buat Draf Konten Baru</span>
-            </motion.button>
-          </div>
         </div>
       </div>
 
-
-      {/* Pipeline Status Summary Bar (5 Tahapan Kanban) */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-white">
-            Pipeline Alur Kerja Konten
-          </h3>
-          <span className="text-xs text-[#82C8F9] font-medium">5 Status Publikasi</span>
-        </div>
-
-        <motion.div
-          variants={staggerContainer}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.1 }}
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5"
-        >
-          {/* 1. DRAFT */}
-          <motion.div
-            variants={itemFadeUp}
-            onClick={() => setActiveTab("content-planner")}
-            className="p-4 rounded-2xl bg-gradient-to-b from-[#082466]/90 to-[#010F22]/95 border border-[#0A4BA8] hover:border-[#1571DC] transition-all cursor-pointer space-y-1 shadow-lg backdrop-blur-xl group"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-300">Draft</span>
-              <span className="w-2 h-2 rounded-full bg-slate-400 group-hover:scale-125 transition-transform" />
-            </div>
-            <div className="text-2xl font-bold font-mono text-white">
-              <AnimatedNumber value={stats.draft} />
-            </div>
-            <p className="text-[11px] text-slate-400 mt-1">Perlu diselesaikan</p>
-          </motion.div>
-
-          {/* 2. REVISI */}
-          <motion.div
-            variants={itemFadeUp}
-            onClick={() => setActiveTab("content-planner")}
-            className="p-4 rounded-2xl bg-gradient-to-b from-[#082466]/90 to-[#010F22]/95 border border-rose-500/40 hover:border-rose-400 transition-all cursor-pointer space-y-1 shadow-lg backdrop-blur-xl group"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-rose-300">Revisi</span>
-              <span className="w-2 h-2 rounded-full bg-rose-400 group-hover:scale-125 transition-transform" />
-            </div>
-            <div className="text-2xl font-bold font-mono text-rose-300">
-              <AnimatedNumber value={stats.revision} />
-            </div>
-            <p className="text-[11px] text-slate-400 mt-1">Perlu perbaikan</p>
-          </motion.div>
-
-          {/* 3. REVIEW */}
-          <motion.div
-            variants={itemFadeUp}
-            onClick={() => setActiveTab("content-planner")}
-            className="p-4 rounded-2xl bg-gradient-to-b from-[#082466]/90 to-[#010F22]/95 border border-amber-500/40 hover:border-amber-400 transition-all cursor-pointer space-y-1 shadow-lg backdrop-blur-xl group"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-amber-300">Review</span>
-              <span className="w-2 h-2 rounded-full bg-amber-400 group-hover:scale-125 transition-transform" />
-            </div>
-            <div className="text-2xl font-bold font-mono text-amber-300">
-              <AnimatedNumber value={stats.review} />
-            </div>
-            <p className="text-[11px] text-slate-400 mt-1">Menunggu approval</p>
-          </motion.div>
-
-          {/* 4. SIAP POST */}
-          <motion.div
-            variants={itemFadeUp}
-            onClick={() => setActiveTab("content-planner")}
-            className="p-4 rounded-2xl bg-gradient-to-b from-[#082466]/90 to-[#010F22]/95 border border-cyan-500/40 hover:border-cyan-400 transition-all cursor-pointer space-y-1 shadow-lg backdrop-blur-xl group"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-cyan-300">Siap Post</span>
-              <span className="w-2 h-2 rounded-full bg-cyan-400 group-hover:scale-125 transition-transform" />
-            </div>
-            <div className="text-2xl font-bold font-mono text-cyan-300">
-              <AnimatedNumber value={stats.ready} />
-            </div>
-            <p className="text-[11px] text-slate-400 mt-1">Sudah disetujui</p>
-          </motion.div>
-
-          {/* 5. SUDAH POST */}
-          <motion.div
-            variants={itemFadeUp}
-            onClick={() => setActiveTab("content-planner")}
-            className="p-4 rounded-2xl bg-gradient-to-b from-[#082466]/90 to-[#010F22]/95 border border-emerald-500/40 hover:border-emerald-400 transition-all cursor-pointer space-y-1 shadow-lg backdrop-blur-xl group col-span-2 sm:col-span-1"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-emerald-300">Sudah Post</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-400 group-hover:scale-125 transition-transform" />
-            </div>
-            <div className="text-2xl font-bold font-mono text-emerald-300">
-              <AnimatedNumber value={stats.published} />
-            </div>
-            <p className="text-[11px] text-slate-400 mt-1">Telah tayang</p>
-          </motion.div>
-        </motion.div>
-      </div>
-
-      {/* Quick Access Grid (8 Modul Utama) */}
+      {/* Quick Access Grid (6 Modul Utama) */}
       <div className="space-y-4">
         <h3 className="text-base font-bold text-white">
           Modul Kerja & Navigasi Cepat

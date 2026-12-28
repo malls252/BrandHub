@@ -2,18 +2,11 @@ import React, { useState } from "react";
 import {
   FiMenu,
   FiX,
-  FiServer,
   FiLayout,
   FiBookOpen,
   FiLayers,
-  FiSliders,
-  FiUsers,
-  FiCpu,
-  FiColumns,
   FiClock,
   FiLogOut,
-  FiShield,
-  FiUser,
   FiEdit,
 } from "react-icons/fi";
 import { navItems } from "./Sidebar";
@@ -21,8 +14,6 @@ import { navItems } from "./Sidebar";
 export default function MobileNav({
   activeTab,
   setActiveTab,
-  kanbanCount,
-  pendingIdeasCount = 0,
   currentUser,
   onLogout,
   onOpenProfileModal,
@@ -32,7 +23,7 @@ export default function MobileNav({
   const bottomNavItems = [
     { id: "dashboard", label: "Dashboard", icon: FiLayout },
     { id: "brand-guidelines", label: "Brand", icon: FiBookOpen },
-    { id: "content-planner", label: "Planner", icon: FiColumns, badge: kanbanCount },
+    { id: "content-pillars", label: "Pilar", icon: FiLayers },
     { id: "posting-schedule", label: "Jadwal", icon: FiClock },
   ];
 
@@ -174,16 +165,6 @@ export default function MobileNav({
                         <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-[#82C8F9]"}`} />
                         <span>{item.label}</span>
                       </div>
-                      {item.id === "content-planner" && kanbanCount !== undefined && kanbanCount > 0 && (
-                        <span className="text-xs px-2 py-0.5 rounded-full font-bold bg-white/20 text-white">
-                          {kanbanCount}
-                        </span>
-                      )}
-                      {item.id === "content-ideas" && pendingIdeasCount !== undefined && pendingIdeasCount > 0 && (
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-amber-500/30 text-amber-300 border border-amber-500/50">
-                          {pendingIdeasCount}
-                        </span>
-                      )}
                     </button>
                   );
                 })}

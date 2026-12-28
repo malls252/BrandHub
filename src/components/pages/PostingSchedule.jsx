@@ -25,7 +25,7 @@ import {
   platformDeepDive,
 } from "../../data/postingSchedule";
 
-export default function PostingSchedule({ onShowToast, onOpenNewContentModal }) {
+export default function PostingSchedule() {
   const shouldReduceMotion = useReducedMotion();
   const [selectedPlatform, setSelectedPlatform] = useState("all");
   const [currentWibTime, setCurrentWibTime] = useState("");
@@ -78,32 +78,6 @@ export default function PostingSchedule({ onShowToast, onOpenNewContentModal }) 
     }
   };
 
-  const handleScheduleFromSlot = (dayItem, slot) => {
-    const dayMap = { Senin: 1, Selasa: 2, Rabu: 3, Kamis: 4, Jumat: 5, Sabtu: 6, Minggu: 0 };
-    const targetDayIndex = dayMap[dayItem.day];
-    const now = new Date();
-    const currentDayIndex = now.getDay();
-    let diff = targetDayIndex - currentDayIndex;
-    if (diff < 0) diff += 7; // next week
-    const targetDate = new Date(now.getTime() + diff * 24 * 60 * 60 * 1000);
-    const dateString = targetDate.toISOString().split("T")[0];
-
-    onOpenNewContentModal?.("draft", {
-      title: slot.exampleTopic || `Konten ${slot.contentType} (${dayItem.day})`,
-      pillar: slot.pillar || "Edukasi",
-      platform: slot.platform,
-      scheduledDate: dateString,
-      scheduledTime: slot.timeRaw || "12:00",
-      notes: `Slot Rekomendasi: ${slot.time} (${slot.format}). Perilaku Audiens: ${slot.audienceBehavior}`,
-      tags: [slot.platform, slot.pillar, slot.format?.split(" ")[0]],
-    });
-
-    onShowToast?.({
-      type: "success",
-      message: `Membuka form draf untuk slot ${dayItem.day} pukul ${slot.timeRaw} WIB`,
-    });
-  };
-
   const todayMatrix = weeklyScheduleMatrix.find((d) => d.day === currentDayName) || weeklyScheduleMatrix[0];
 
   return (
@@ -120,16 +94,6 @@ export default function PostingSchedule({ onShowToast, onOpenNewContentModal }) 
               Unggah konten pada jam emas untuk menjangkau jangkauan (reach) dan interaksi organik tertinggi.
             </p>
           </div>
-
-          <motion.button
-            whileHover={{ scale: 1.025, y: -1 }}
-            whileTap={{ scale: 0.975 }}
-            onClick={() => onOpenNewContentModal?.("draft")}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#1571DC] to-[#0A4BA8] hover:from-[#1571DC] hover:to-[#1571DC] text-white text-xs font-semibold shrink-0 shadow-lg shadow-[#1571DC]/20 transition-all flex items-center gap-2 border border-[#82C8F9]/40 self-start md:self-center cursor-pointer"
-          >
-            <FiPlus className="w-4 h-4" />
-            <span>Buat Jadwal Konten</span>
-          </motion.button>
         </div>
 
         {/* Live Today Widget Bar */}
@@ -155,17 +119,13 @@ export default function PostingSchedule({ onShowToast, onOpenNewContentModal }) 
 
           <div className="flex items-center gap-2 self-start md:self-center shrink-0 flex-wrap">
             {todayMatrix?.slots.map((s, idx) => (
-              <motion.button
+              <div
                 key={idx}
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.96 }}
-                onClick={() => handleScheduleFromSlot(todayMatrix, s)}
-                className="px-3 py-1.5 rounded-lg bg-[#082466] hover:bg-[#1571DC] text-slate-200 hover:text-white text-xs font-mono border border-[#0A4BA8] hover:border-[#82C8F9] transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-                title="Klik untuk jadwalkan konten di slot ini"
+                className="px-3 py-1.5 rounded-lg bg-[#082466] text-slate-200 text-xs font-mono border border-[#0A4BA8] flex items-center gap-1.5 shadow-sm"
               >
                 <FiZap className="w-3.5 h-3.5 text-amber-400" />
                 <span>{s.timeRaw} WIB ({s.platform})</span>
-              </motion.button>
+              </div>
             ))}
           </div>
         </div>
@@ -325,20 +285,11 @@ export default function PostingSchedule({ onShowToast, onOpenNewContentModal }) 
                           </div>
                         </div>
 
-                        {/* Quick Action Button */}
+                        {/* Engagement Footer */}
                         <div className="pt-3 border-t border-[#0A4BA8]/80 flex items-center justify-between">
                           <span className="text-xs text-slate-400">
                             Tingkat interaksi: <strong className="text-emerald-400 font-medium">{slot.engagement}</strong>
                           </span>
-                          <motion.button
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.96 }}
-                            onClick={() => handleScheduleFromSlot(dayItem, slot)}
-                            className="px-3 py-1.5 rounded-xl bg-[#1571DC] hover:bg-[#0A4BA8] text-white text-xs font-semibold shadow transition-all flex items-center gap-1.5 border border-[#82C8F9]/30 cursor-pointer"
-                          >
-                            <FiPlus className="w-3.5 h-3.5" />
-                            <span>Jadwalkan di Jam Ini</span>
-                          </motion.button>
                         </div>
                       </motion.div>
                     ))}

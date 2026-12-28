@@ -7,14 +7,8 @@ import {
   FiSliders,
   FiUsers,
   FiCpu,
-  FiColumns,
   FiClock,
-  FiServer,
-  FiActivity,
   FiLogOut,
-  FiShield,
-  FiUser,
-  FiSend,
   FiEdit,
 } from "react-icons/fi";
 
@@ -22,8 +16,6 @@ export const navItems = [
   { id: "dashboard", label: "Dashboard", icon: FiLayout },
   { id: "brand-guidelines", label: "Brand Guidelines", icon: FiBookOpen },
   { id: "content-pillars", label: "Konten Pilar", icon: FiLayers },
-  { id: "content-ideas", label: "Pengajuan Ide", icon: FiSend },
-  { id: "content-planner", label: "Content Planner", icon: FiColumns, isPrimary: true },
   { id: "posting-schedule", label: "Jadwal Posting", icon: FiClock },
   { id: "design-ref", label: "Referensi Desain", icon: FiSliders },
   { id: "competitors", label: "Daftar Kompetitor", icon: FiUsers },
@@ -33,8 +25,6 @@ export const navItems = [
 export default function Sidebar({
   activeTab,
   setActiveTab,
-  kanbanCount,
-  pendingIdeasCount = 0,
   currentUser,
   onLogout,
   onOpenProfileModal,
@@ -94,33 +84,6 @@ export default function Sidebar({
                   {item.label}
                 </span>
               </div>
-
-              {/* Kanban Count Badge */}
-              {item.id === "content-planner" && kanbanCount !== undefined && kanbanCount > 0 && (
-                <span
-                  className={`relative z-10 text-xs px-2 py-0.5 rounded-full font-bold ${
-                    isActive
-                      ? "bg-white/20 text-white"
-                      : "bg-[#010F22] text-[#82C8F9] border border-[#0A4BA8]"
-                  }`}
-                >
-                  {kanbanCount}
-                </span>
-              )}
-
-              {/* Pending Ideas Badge */}
-              {item.id === "content-ideas" && pendingIdeasCount > 0 && (
-                <span
-                  className={`relative z-10 text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                    isActive
-                      ? "bg-white/20 text-white"
-                      : "bg-amber-950/80 text-amber-300 border border-amber-500/50 shadow-sm"
-                  }`}
-                  title={`${pendingIdeasCount} ide menunggu review`}
-                >
-                  {pendingIdeasCount} baru
-                </span>
-              )}
             </button>
           );
         })}
