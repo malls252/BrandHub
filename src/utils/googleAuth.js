@@ -4,7 +4,6 @@
  */
 
 const GOOGLE_CLIENT_ID_KEY = "computing_id_google_client_id_v1";
-const GOOGLE_CLIENT_SECRET_KEY = "computing_id_google_client_secret_v1";
 
 // Dapatkan Google Client ID (dari localStorage atau env Vite)
 export function getStoredGoogleClientId() {
@@ -27,30 +26,6 @@ export function saveGoogleClientId(clientId) {
     }
   } catch (e) {
     console.error("Failed to save google client id:", e);
-  }
-}
-
-// Dapatkan Google Client Secret (dari localStorage atau env Vite)
-export function getStoredGoogleClientSecret() {
-  try {
-    const saved = localStorage.getItem(GOOGLE_CLIENT_SECRET_KEY);
-    if (saved && saved.trim()) return saved.trim();
-  } catch (e) {
-    console.warn("Could not read google client secret from storage:", e);
-  }
-  return import.meta.env?.VITE_GOOGLE_CLIENT_SECRET || "";
-}
-
-// Simpan Google Client Secret ke localStorage
-export function saveGoogleClientSecret(secret) {
-  try {
-    if (secret && secret.trim()) {
-      localStorage.setItem(GOOGLE_CLIENT_SECRET_KEY, secret.trim());
-    } else {
-      localStorage.removeItem(GOOGLE_CLIENT_SECRET_KEY);
-    }
-  } catch (e) {
-    console.error("Failed to save google client secret:", e);
   }
 }
 

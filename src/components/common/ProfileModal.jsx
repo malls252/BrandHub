@@ -7,8 +7,6 @@ import {
   FiShield,
   FiCheck,
   FiLock,
-  FiEye,
-  FiEyeOff,
   FiCamera,
   FiLayers,
   FiUploadCloud,
@@ -46,7 +44,7 @@ export default function ProfileModal({
   onProfileUpdated,
   onShowToast,
 }) {
-  const [activeTab, setActiveTab] = useState("general"); // "general" | "avatar" | "security"
+  const [activeTab, setActiveTab] = useState("general"); // "general" | "avatar"
   const [name, setName] = useState("");
   const [division, setDivision] = useState("");
   const [title, setTitle] = useState("");
@@ -59,16 +57,10 @@ export default function ProfileModal({
   const [cropImageSrc, setCropImageSrc] = useState("");
   const [cropFileName, setCropFileName] = useState("");
 
-  // Password State
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   const fileInputRef = useRef(null);
-  const isLocalUser = currentUser?.authProvider !== "google";
 
   // Inisialisasi Data Form saat Modal Dibuka
   useEffect(() => {
@@ -79,8 +71,6 @@ export default function ProfileModal({
       const currentAvatar = currentUser.avatar || DEFAULT_AVATAR;
       setAvatar(currentAvatar);
       setLocalFileName(currentAvatar.startsWith("data:") ? "Foto dari perangkat lokal" : "");
-      setNewPassword("");
-      setConfirmPassword("");
       setErrorMessage("");
       setActiveTab("general");
       setIsCropModalOpen(false);
@@ -178,22 +168,6 @@ export default function ProfileModal({
       return;
     }
 
-    // Validasi Password jika diisi
-    if (newPassword || confirmPassword) {
-      if (!isLocalUser) {
-        setErrorMessage("Akun Google mengelola keamanan melalui akun Google Anda.");
-        return;
-      }
-      if (newPassword.length < 6) {
-        setErrorMessage("Kata sandi baru minimal harus 6 karakter.");
-        return;
-      }
-      if (newPassword !== confirmPassword) {
-        setErrorMessage("Konfirmasi kata sandi baru tidak cocok.");
-        return;
-      }
-    }
-
     setIsSaving(true);
 
     try {
@@ -203,7 +177,6 @@ export default function ProfileModal({
         division: division.trim(),
         title: title.trim(),
         avatar: avatar || null,
-        newPassword: newPassword ? newPassword : undefined,
       });
 
       if (result.success) {
@@ -322,25 +295,6 @@ export default function ProfileModal({
                 />
               )}
             </button>
-
-            {isLocalUser && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("security")}
-                className={`pb-3 px-3 text-xs font-bold transition-colors relative cursor-pointer flex items-center gap-2 ${
-                  activeTab === "security" ? "text-[#82C8F9]" : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                <FiLock className="w-4 h-4" />
-                <span>Keamanan Sandi</span>
-                {activeTab === "security" && (
-                  <motion.div
-                    layoutId="activeTabProfile"
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#82C8F9] shadow-[0_0_8px_#82C8F9]"
-                  />
-                )}
-              </button>
-            )}
           </div>
 
           {/* Form Content */}
@@ -598,67 +552,6 @@ export default function ProfileModal({
                       )}
                     </div>
                   </div>
-                </div>
-              </div>
-            )}
-
-            {/* TAB 3: KEAMANAN & GANTI KATA SANDI */}
-            {activeTab === "security" && isLocalUser && (
-              <div className="space-y-4">
-                <div className="p-3.5 rounded-xl bg-[#082466]/60 border border-[#0A4BA8] text-xs text-slate-300 flex items-start gap-2.5">
-                  <FiLock className="w-4 h-4 text-[#82C8F9] shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-semibold text-white">Ganti Kata Sandi Akun</p>
-                    <p className="text-slate-400 mt-0.5">
-                      Kosongkan bagian ini jika Anda tidak bermaksud mengubah kata sandi login saat ini.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Kata Sandi Baru */}
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                    Kata Sandi Baru (Minimal 6 Karakter)
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Masukkan kata sandi baru"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#010F22] border border-[#0A4BA8] text-white placeholder:text-slate-600 focus:outline-none focus:border-[#1571DC] text-sm pr-10"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-3 text-slate-400 hover:text-white cursor-pointer"
-                    >
-                      {showPassword ? <FiEyeOff className="w-4 h-4" /> : <FiEye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Konfirmasi Kata Sandi Baru */}
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                    Konfirmasi Kata Sandi Baru
-                  </label>
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Ketik ulang kata sandi baru"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#010F22] border border-[#0A4BA8] text-white placeholder:text-slate-600 focus:outline-none focus:border-[#1571DC] text-sm"
-                  />
-                  {newPassword && confirmPassword && (
-                    <p className={`text-[11px] mt-1.5 font-medium ${
-                      newPassword === confirmPassword ? "text-emerald-400" : "text-rose-400"
-                    }`}>
-                      {newPassword === confirmPassword
-                        ? "✓ Kata sandi cocok dan siap disimpan."
-                        : "✗ Kata sandi konfirmasi tidak cocok."}
-                    </p>
-                  )}
                 </div>
               </div>
             )}
