@@ -41,7 +41,7 @@ export default function Dashboard({
     {
       id: "design-ref",
       title: "Referensi Desain",
-      desc: "Palet warna resmi (#010F22 - #DAF0FF), tipografi Plus Jakarta Sans, dan aset logo.",
+      desc: "Palet warna resmi (#010F22 - #DAF0FF), tipografi Poppins, dan aset logo.",
       icon: FiSliders,
       badge: "Visual System",
     },
@@ -55,9 +55,9 @@ export default function Dashboard({
     {
       id: "mascot-studio",
       title: "Daftar Maskot 3D",
-      desc: "Galeri 16 varian pose resmi CompBot (PNG Transparan High-Res) untuk kebutuhan visual konten.",
+      desc: "Galeri 41 varian pose resmi CompBot (PNG Transparan High-Res) untuk kebutuhan visual konten.",
       icon: FiCpu,
-      badge: "16 Pose 3D",
+      badge: "41 Pose 3D",
     },
   ];
 

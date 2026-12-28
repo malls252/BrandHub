@@ -64,7 +64,7 @@ export const brandColors = [
 export const typographyGuidelines = [
   {
     level: "Display & Headline",
-    fontFamily: "Plus Jakarta Sans / Inter",
+    fontFamily: "Poppins / Inter",
     weight: "Bold 700 / ExtraBold 800",
     sampleText: "Infrastruktur IT Andal Tanpa Kompromi",
     usage: "Judul cover carousel, thumbnail YouTube/Reels, headline banner promosi.",
@@ -72,7 +72,7 @@ export const typographyGuidelines = [
   },
   {
     level: "Sub-Headline & Section Titles",
-    fontFamily: "Plus Jakarta Sans",
+    fontFamily: "Poppins",
     weight: "SemiBold 600",
     sampleText: "Solusi Juniper & MikroTik untuk Jaringan Skala Besar",
     usage: "Judul slide internal carousel, judul kartu info, sub-heading artikel LinkedIn.",
@@ -80,7 +80,7 @@ export const typographyGuidelines = [
   },
   {
     level: "Body Text & Paragraphs",
-    fontFamily: "Plus Jakarta Sans",
+    fontFamily: "Poppins",
     weight: "Regular 400 / Medium 500",
     sampleText: "Uptime 99.99% didukung konfigurasi redundant cluster Proxmox VE dan support 24/7.",
     usage: "Deskripsi caption, isi slide presentasi, teks edukasi teknis.",

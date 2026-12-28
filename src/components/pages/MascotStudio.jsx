@@ -11,6 +11,8 @@ import {
   FiUploadCloud,
   FiImage,
   FiCheckCircle,
+  FiCopy,
+  FiCpu,
 } from "react-icons/fi";
 import {
   mascotProfile,
@@ -26,6 +28,20 @@ export default function MascotStudio({ onShowToast }) {
 
   const [customAssets, setCustomAssets] = useState(() => getCustomMascotAssets());
   const [previewAsset, setPreviewAsset] = useState(null);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
+
+  const AI_PROMPT_TEMPLATE =
+    "Buatkan gambar karakter maskot 3D berdasarkan gambar referensi maskot yang saya lampirkan, dengan gaya/pose: [isi gaya, ekspresi, atau aktivitas yang diinginkan, misal: sedang memegang laptop sambil tersenyum antusias]. Pertahankan konsistensi desain maskot secara ketat sesuai gambar referensi — jangan mengubah bentuk wajah, visor mata optik, struktur tubuh/baju, palet warna (#010F22, #082466, #1571DC, #82C8F9), maupun aksesori khas maskotnya. Render dengan pencahayaan studio 3D yang bersih, tajam, dan buat latar belakangnya transparan (PNG alpha transparent, tanpa background).";
+
+  const handleCopyPrompt = () => {
+    navigator.clipboard?.writeText(AI_PROMPT_TEMPLATE);
+    setCopiedPrompt(true);
+    onShowToast?.({
+      type: "success",
+      message: "Template prompt AI berhasil disalin ke clipboard!",
+    });
+    setTimeout(() => setCopiedPrompt(false), 2500);
+  };
 
   // Modal State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -196,6 +212,59 @@ export default function MascotStudio({ onShowToast }) {
               <FiPlus className="w-4 h-4" />
               <span>Tambah Aset Maskot</span>
             </motion.button>
+          </div>
+        </div>
+      </div>
+
+      {/* Panduan Prompt Generate Maskot AI */}
+      <div className="bg-gradient-to-br from-[#082466]/80 to-[#010F22]/95 p-5 md:p-6 rounded-2xl border border-[#1571DC]/40 shadow-xl backdrop-blur-xl space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-[#0A4BA8]/60 border border-[#82C8F9]/30 flex items-center justify-center text-[#82C8F9] shrink-0">
+              <FiCpu className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm md:text-base font-bold text-white">
+                Panduan Prompt Generate Gambar Maskot AI
+              </h3>
+              <p className="text-xs text-slate-300">
+                Gunakan template prompt ini saat membuat pose baru di AI Image Generator agar desain CompBot tetap konsisten.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleCopyPrompt}
+            className="px-3.5 py-2 rounded-xl bg-[#1571DC] hover:bg-[#1571DC]/90 text-white text-xs font-semibold shadow-md shadow-[#1571DC]/25 border border-[#82C8F9]/30 flex items-center justify-center gap-1.5 cursor-pointer transition-all shrink-0"
+          >
+            {copiedPrompt ? (
+              <>
+                <FiCheck className="w-3.5 h-3.5" />
+                <span>Tersalin!</span>
+              </>
+            ) : (
+              <>
+                <FiCopy className="w-3.5 h-3.5" />
+                <span>Salin Prompt</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        <div className="p-4 rounded-xl bg-[#010F22]/90 border border-[#0A4BA8] text-xs md:text-[13px] text-slate-200 leading-relaxed font-mono select-all">
+          {AI_PROMPT_TEMPLATE}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[11px] text-slate-300">
+          <div className="p-2.5 rounded-xl bg-[#010F22]/60 border border-[#0A4BA8]/70">
+            <span className="font-bold text-[#82C8F9]">1. Lampirkan Referensi:</span> Unduh salah satu aset CompBot di bawah lalu unggah ke AI sebagai gambar referensi.
+          </div>
+          <div className="p-2.5 rounded-xl bg-[#010F22]/60 border border-[#0A4BA8]/70">
+            <span className="font-bold text-[#82C8F9]">2. Isi Gaya / Pose:</span> Ganti teks di dalam tanda kurung siku <code className="text-white">[...]</code> sesuai pose konten yang dibutuhkan.
+          </div>
+          <div className="p-2.5 rounded-xl bg-[#010F22]/60 border border-[#0A4BA8]/70">
+            <span className="font-bold text-[#82C8F9]">3. Simpan ke Galeri:</span> Setelah hasil sesuai, klik <span className="text-white font-semibold">Tambah Aset Maskot</span> untuk menyimpan.
           </div>
         </div>
       </div>

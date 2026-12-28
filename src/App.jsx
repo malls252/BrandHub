@@ -61,7 +61,7 @@ export default function App() {
       case "competitors":
         return "Benchmark kompetitor IT di Indonesia, kekuatan, kelemahan, dan celah pasar";
       case "mascot-studio":
-        return "Galeri 16 aset varian pose 3D resmi CompBot (PNG Transparan High-Res) siap unduh";
+        return "Galeri 41 aset varian pose 3D resmi CompBot (PNG Transparan High-Res) siap unduh";
       case "posting-schedule":
         return "Rekomendasi slot hari & jam terbaik peak engagement (WIB)";
       default:
