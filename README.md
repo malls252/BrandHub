@@ -1,30 +1,47 @@
-# Computing ID — Social Media Specialist Brand Hub & Content Planner
+# Computing ID — Social Media Specialist Brand Hub
 
-Pusat pedoman merek, arsitektur pilar konten, referensi desain visual, analisis kompetitor, studio maskot, dan papan perencanaan konten interaktif (Kanban Trello-Style) untuk tim Social Media Specialist **Computing ID**.
+Pusat pedoman merek, arsitektur pilar konten, jadwal publikasi, referensi desain visual, benchmark kompetitor, dan galeri aset maskot 3D **CompBot** untuk tim Social Media Specialist **Computing ID**.
 
 ---
 
-## Spesifikasi Proyek
-Silakan baca [PROJECT_RULES.md](./PROJECT_RULES.md) dan [.cursorrules](./.cursorrules) untuk rincian lengkap mengenai:
-1. **Aturan Bebas Emoji (Zero Emoji Policy)** & Palet Warna Resmi Computing ID (`#010F22` s/d `#DAF0FF`).
-2. **5 Kolom Alur Kerja Kanban**: `Draft Design` → `Revisi` → `Review` → `Siap Post` → `Sudah Post`.
-3. **Aturan Hak Akses (RBAC) Pegawai vs Atasan**:
-   - Pegawai tidak dapat memasukkan kartu ke kolom *Revisi*, dan kartu dari kolom *Revisi* hanya dapat dikeluarkan ke *Review* (tidak dapat diletakkan ke *Draft*).
-4. **Fitur Otomasi Draf 5 Pilar Konten**: Tombol *"Jadikan Draf"* langsung memasukkan kartu ke kolom *Draft* dan berpindah otomatis ke papan kerja.
-5. **Pop-up Undo Delete 20 Detik**: Dilengkapi garis durasi animasi kuning emas.
-6. **Arsitektur Database Neon PostgreSQL**: Sinkronisasi realtime live polling (3s) + BroadcastChannel instan (0ms).
+## Fitur & Modul Utama
+
+1. **Autentikasi Google OAuth 2.0** — Login terpusat menggunakan Google Identity Services (`VITE_GOOGLE_CLIENT_ID`).
+2. **Dashboard** — Ringkasan dan navigasi cepat ke seluruh modul kerja tim.
+3. **Brand Guidelines** — 3 karakter utama (*Kompeten, Terpercaya, Membumi*) dan panduan *Tone of Voice* (Boleh vs Hindari).
+4. **Konten Pilar** — Struktur 5 pilar konten utama, target format, dan bank ide hook.
+5. **Jadwal Posting** — Matriks hari dan jam emas (*golden hours* WIB) per platform media sosial.
+6. **Referensi Desain** — Palet warna resmi (`#010F22`, `#082466`, `#0A4BA8`, `#1571DC`, `#82C8F9`, `#DAF0FF`), standar tipografi **Poppins** & **JetBrains Mono**, serta aturan penggunaan logo.
+7. **Daftar Kompetitor** — Benchmark kompetitor infrastruktur IT/Cloud di Indonesia.
+8. **Asset Maskot** — Galeri **41 aset varian pose 3D resmi CompBot** (PNG transparan high-res siap unduh), panduan template prompt generate gambar AI, serta fitur unggah aset kustom tim.
+
+---
+
+## Tech Stack
+
+- **Frontend:** React 19, Vite 8, Tailwind CSS v4, Framer Motion, React Icons
+- **Tipografi:** Poppins & JetBrains Mono
+- **Database & Auth:** Neon Serverless PostgreSQL (`@neondatabase/serverless`) & Google Identity Services
 
 ---
 
 ## Menjalankan Proyek Secara Lokal
 
-```bash
-# Install dependencies
-npm install
+1. Salin file contoh environment dan isi variabel yang diperlukan:
+   ```bash
+   cp .env.example .env
+   ```
+2. Install dependencies dan jalankan server pengembangan:
+   ```bash
+   # Install dependencies
+   npm install
 
-# Jalankan server pengembangan
-npm run dev
+   # Jalankan server pengembangan
+   npm run dev
 
-# Build untuk produksi
-npm run build
-```
+   # Cek lint
+   npm run lint
+
+   # Build untuk produksi
+   npm run build
+   ```
