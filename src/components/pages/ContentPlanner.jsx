@@ -44,8 +44,6 @@ export default function ContentPlanner({
   currentUser,
   realtimeMode = "connecting",
 }) {
-  const isUserAtasan = currentUser?.role === "atasan";
-  const isUserPegawai = currentUser?.role === "pegawai";
   const shouldReduceMotion = useReducedMotion();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -179,26 +177,8 @@ export default function ContentPlanner({
     return (parts[0][0] + parts[1][0]).toUpperCase();
   };
 
-  // Drag and drop handlers with strict RBAC rules
-  const handleDragStart = (e, cardId, cardStatus) => {
-    if (isUserPegawai) {
-      if (cardStatus === "review") {
-        e.preventDefault();
-        onShowToast?.({
-          type: "error",
-          message: "Akses Ditolak: Materi sedang ditinjau Reviewer dan tidak dapat dipindahkan.",
-        });
-        return;
-      }
-      if (cardStatus === "ready" || cardStatus === "published") {
-        e.preventDefault();
-        onShowToast?.({
-          type: "error",
-          message: "Akses Ditolak: Anggota tidak dapat memindahkan materi yang telah disetujui / terbit.",
-        });
-        return;
-      }
-    }
+  // Drag and drop handlers
+  const handleDragStart = (e, cardId) => {
     e.dataTransfer.setData("text/plain", cardId);
     setDraggedCardId(cardId);
   };
@@ -230,69 +210,6 @@ export default function ContentPlanner({
 
     const sourceCard = cards.find((c) => c.id === cardId);
     const sourceStatus = sourceCard?.status;
-
-    // VALIDASI KHUSUS PERAN ANGGOTA
-    if (isUserPegawai) {
-      // 1. Anggota TIDAK DAPAT memasukkan card ke kanban Revisi
-      if (targetStatus === "revision") {
-        onShowToast?.({
-          type: "error",
-          message: "Akses Ditolak: Anggota tidak dapat memasukkan materi ke kolom Revisi (hanya Reviewer).",
-        });
-        setDraggedCardId(null);
-        return;
-      }
-
-      // 2. Anggota TIDAK DAPAT memindahkan card ke Siap Post atau Sudah Post
-      if (targetStatus === "ready" || targetStatus === "published") {
-        onShowToast?.({
-          type: "error",
-          message: "Akses Ditolak: Hanya Reviewer yang berhak menyetujui materi ke 'Siap Post' atau 'Sudah Post'.",
-        });
-        setDraggedCardId(null);
-        return;
-      }
-
-      // 3. Card dari kolom Revisi: TIDAK BISA diletakkan ke Draft, CUMA BISA ke Review
-      if (sourceStatus === "revision") {
-        if (targetStatus === "draft") {
-          onShowToast?.({
-            type: "error",
-            message: "Materi dari kolom Revisi tidak dapat diletakkan ke Draft, hanya dapat diajukan ke kolom Review.",
-          });
-          setDraggedCardId(null);
-          return;
-        }
-        if (targetStatus !== "review") {
-          onShowToast?.({
-            type: "error",
-            message: "Materi dari kolom Revisi hanya dapat diajukan ke kolom Review.",
-          });
-          setDraggedCardId(null);
-          return;
-        }
-      }
-
-      // 4. Card dari kolom Draft: Hanya bisa diajukan ke kolom Review
-      if (sourceStatus === "draft" && targetStatus !== "review" && targetStatus !== "draft") {
-        onShowToast?.({
-          type: "error",
-          message: "Materi dari kolom Draft hanya dapat diajukan ke kolom Review.",
-        });
-        setDraggedCardId(null);
-        return;
-      }
-
-      // 5. Card di kolom Review: Terkunci untuk Anggota
-      if (sourceStatus === "review" && targetStatus !== "review") {
-        onShowToast?.({
-          type: "error",
-          message: "Materi sedang ditinjau Reviewer dan tidak dapat dipindahkan oleh Anggota.",
-        });
-        setDraggedCardId(null);
-        return;
-      }
-    }
 
     if (sourceStatus === targetStatus) {
       setDraggedCardId(null);
@@ -385,15 +302,7 @@ export default function ContentPlanner({
   };
 
   // Quick Action Handlers
-  const handlePegawaiSubmitReview = (cardId) => {
-    onMoveCardStatus(cardId, "review", { needsRevision: false });
-    onShowToast?.({
-      type: "success",
-      message: "Materi berhasil diajukan untuk peninjauan Reviewer.",
-    });
-  };
-
-  const handleAtasanApprove = (cardId) => {
+  const handleApprove = (cardId) => {
     onMoveCardStatus(cardId, "ready", { needsRevision: false });
     onShowToast?.({
       type: "success",
@@ -401,7 +310,7 @@ export default function ContentPlanner({
     });
   };
 
-  const handleAtasanPublish = (cardId) => {
+  const handlePublish = (cardId) => {
     onMoveCardStatus(cardId, "published");
     onShowToast?.({
       type: "success",
@@ -409,7 +318,7 @@ export default function ContentPlanner({
     });
   };
 
-  const handleAtasanRejectToRevision = (card) => {
+  const handleRejectToRevision = (card) => {
     setSelectedReviewCardId(card.id);
     setIsReviewModalOpen(true);
   };
@@ -636,8 +545,8 @@ export default function ContentPlanner({
                             layout: { duration: 0.25, ease: "easeOut" },
                             opacity: { duration: 0.2 },
                           }}
-                          draggable={isUserAtasan || card.status === "draft" || card.status === "revision"}
-                          onDragStart={(e) => handleDragStart(e, card.id, card.status)}
+                          draggable={true}
+                          onDragStart={(e) => handleDragStart(e, card.id)}
                           onDragEnd={() => {
                             setDraggedCardId(null);
                             setDragOverColId(null);
@@ -673,33 +582,29 @@ export default function ContentPlanner({
 
                           {/* Quick Edit & Delete Icons */}
                           <div className="flex items-center gap-1 shrink-0 ml-auto opacity-80 group-hover:opacity-100 transition-opacity">
-                            {(isUserAtasan || card.status === "draft" || card.status === "revision") && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onEditCard(card);
-                                }}
-                                className="w-5 h-5 sm:w-6 sm:h-6 rounded bg-[#082466] hover:bg-[#1571DC] border border-[#0A4BA8] text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                                title="Edit Kartu"
-                              >
-                                <FiEdit2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onEditCard(card);
+                              }}
+                              className="w-5 h-5 sm:w-6 sm:h-6 rounded bg-[#082466] hover:bg-[#1571DC] border border-[#0A4BA8] text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                              title="Edit Kartu"
+                            >
+                              <FiEdit2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                            </button>
 
-                            {isUserAtasan && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onDeleteCard(card.id);
-                                }}
-                                className="w-5 h-5 sm:w-6 sm:h-6 rounded bg-[#082466] hover:bg-rose-600 border border-[#0A4BA8] text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                                title="Hapus Kartu"
-                              >
-                                <FiTrash2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteCard(card.id);
+                              }}
+                              className="w-5 h-5 sm:w-6 sm:h-6 rounded bg-[#082466] hover:bg-rose-600 border border-[#0A4BA8] text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                              title="Hapus Kartu"
+                            >
+                              <FiTrash2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                            </button>
                           </div>
                         </div>
 
@@ -763,146 +668,92 @@ export default function ContentPlanner({
 
                         {/* Stage Progression Action Buttons */}
                         <div className="pt-1.5 sm:pt-2 border-t border-[#0A4BA8]">
-                          {/* 1. ANGGOTA ACTIONS */}
-                          {isUserPegawai && (
-                            <div>
-                              {col.id === "draft" && (
+                          <div className="space-y-1 sm:space-y-1.5">
+                            {col.id === "draft" && (
+                              <button
+                                onClick={() => onMoveCardStatus(card.id, "review")}
+                                className="w-full py-1 sm:py-1.5 px-1.5 sm:px-2 rounded-lg bg-[#082466] hover:bg-[#1571DC] text-[#82C8F9] hover:text-white text-[10px] sm:text-[11px] font-semibold transition-colors flex items-center justify-center border border-[#0A4BA8] cursor-pointer truncate"
+                              >
+                                <span className="truncate">Mulai Review</span>
+                              </button>
+                            )}
+
+                            {col.id === "review" && (
+                              <div className="grid grid-cols-2 gap-1 sm:gap-1.5 w-full min-w-0">
                                 <button
-                                  onClick={() => handlePegawaiSubmitReview(card.id)}
-                                  className="w-full py-1 sm:py-1.5 px-1.5 sm:px-2 rounded-lg bg-[#1571DC] hover:bg-[#0A4BA8] text-white text-[10px] sm:text-[11px] font-semibold transition-all flex items-center justify-center shadow cursor-pointer border border-[#82C8F9]/30 truncate"
+                                  onClick={() => handleRejectToRevision(card)}
+                                  className="py-1 px-1 sm:px-1.5 rounded-lg bg-rose-950/50 hover:bg-rose-900 border border-rose-500/50 text-rose-300 text-[9px] sm:text-[10px] font-semibold transition-colors flex items-center justify-center gap-1 cursor-pointer truncate"
+                                  title="Pindahkan ke Kolom Revisi"
                                 >
-                                  <span className="truncate">Ajukan ke Reviewer</span>
+                                  <FiRotateCcw className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+                                  <span className="truncate">Minta Revisi</span>
                                 </button>
-                              )}
-
-                              {col.id === "review" && (
-                                <div className="flex items-center justify-between gap-1.5 w-full min-w-0">
-                                  <div className="flex-1 min-w-0 p-1 sm:p-1.5 rounded-lg bg-[#082466] border border-amber-500/30 text-[9px] sm:text-[10px] text-amber-300 text-center font-medium truncate">
-                                    Sedang Ditinjau Reviewer
-                                  </div>
-                                  <button
-                                    onClick={() => handleOpenReviewModal(card)}
-                                    className="p-1 sm:p-1.5 rounded-lg bg-[#082466] hover:bg-[#1571DC] text-[#82C8F9] hover:text-white border border-[#0A4BA8] text-[9px] sm:text-[10px] font-semibold transition-colors cursor-pointer shrink-0"
-                                    title="Lihat Catatan Review"
-                                  >
-                                    <FiMessageSquare className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                                  </button>
-                                </div>
-                              )}
-
-                              {col.id === "revision" && (
                                 <button
-                                  onClick={() => handlePegawaiSubmitReview(card.id)}
-                                  className="w-full py-1 sm:py-1.5 px-1.5 sm:px-2 rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-[10px] sm:text-[11px] font-semibold transition-all flex items-center justify-center shadow cursor-pointer border border-rose-400/40 truncate"
+                                  onClick={() => handleApprove(card.id)}
+                                  className="py-1 px-1 sm:px-1.5 rounded-lg bg-[#1571DC] hover:bg-[#0A4BA8] text-white text-[9px] sm:text-[10px] font-semibold transition-colors flex items-center justify-center gap-1 border border-[#82C8F9]/30 cursor-pointer truncate"
+                                  title="Setujui ke Siap Post"
                                 >
-                                  <span className="truncate">Ajukan Ulang ke Reviewer</span>
+                                  <FiCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+                                  <span className="truncate">Setujui</span>
                                 </button>
-                              )}
+                              </div>
+                            )}
 
-                              {col.id === "ready" && (
-                                <div className="p-1 sm:p-1.5 rounded-lg bg-[#082466] border border-emerald-500/30 text-[9px] sm:text-[10px] text-emerald-300 text-center font-medium flex items-center justify-center gap-1 truncate">
-                                  <FiCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-                                  <span className="truncate">Disetujui (Siap Tayang)</span>
-                                </div>
-                              )}
-
-                              {col.id === "published" && (
-                                <div className="p-1 sm:p-1.5 rounded-lg bg-[#082466] border border-purple-500/30 text-[9px] sm:text-[10px] text-purple-300 text-center font-medium truncate">
-                                  Telah Dipublikasikan
-                                </div>
-                              )}
-                            </div>
-                          )}
-
-                          {/* 2. REVIEWER / ATASAN ACTIONS */}
-                          {isUserAtasan && (
-                            <div className="space-y-1 sm:space-y-1.5">
-                              {col.id === "draft" && (
+                            {col.id === "revision" && (
+                              <div className="grid grid-cols-2 gap-1 sm:gap-1.5 w-full min-w-0">
                                 <button
                                   onClick={() => onMoveCardStatus(card.id, "review")}
-                                  className="w-full py-1 sm:py-1.5 px-1.5 sm:px-2 rounded-lg bg-[#082466] hover:bg-[#1571DC] text-[#82C8F9] hover:text-white text-[10px] sm:text-[11px] font-semibold transition-colors flex items-center justify-center border border-[#0A4BA8] cursor-pointer truncate"
+                                  className="py-1 px-1 sm:px-1.5 rounded-lg bg-[#082466] hover:bg-[#1571DC] text-[#82C8F9] hover:text-white text-[9px] sm:text-[10px] font-semibold transition-colors flex items-center justify-center border border-[#0A4BA8] cursor-pointer truncate"
+                                  title="Kembalikan ke Review"
                                 >
-                                  <span className="truncate">Mulai Review</span>
+                                  <span className="truncate">Ke Review</span>
                                 </button>
-                              )}
+                                <button
+                                  onClick={() => handleApprove(card.id)}
+                                  className="py-1 px-1 sm:px-1.5 rounded-lg bg-[#1571DC] hover:bg-[#0A4BA8] text-white text-[9px] sm:text-[10px] font-semibold transition-colors flex items-center justify-center gap-1 border border-[#82C8F9]/30 cursor-pointer truncate"
+                                  title="Langsung Setujui"
+                                >
+                                  <FiCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+                                  <span className="truncate">Setujui</span>
+                                </button>
+                              </div>
+                            )}
 
-                              {col.id === "review" && (
-                                <div className="grid grid-cols-2 gap-1 sm:gap-1.5 w-full min-w-0">
-                                  <button
-                                    onClick={() => handleAtasanRejectToRevision(card)}
-                                    className="py-1 px-1 sm:px-1.5 rounded-lg bg-rose-950/50 hover:bg-rose-900 border border-rose-500/50 text-rose-300 text-[9px] sm:text-[10px] font-semibold transition-colors flex items-center justify-center gap-1 cursor-pointer truncate"
-                                    title="Pindahkan ke Kolom Revisi"
-                                  >
-                                    <FiRotateCcw className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
-                                    <span className="truncate">Minta Revisi</span>
-                                  </button>
-                                  <button
-                                    onClick={() => handleAtasanApprove(card.id)}
-                                    className="py-1 px-1 sm:px-1.5 rounded-lg bg-[#1571DC] hover:bg-[#0A4BA8] text-white text-[9px] sm:text-[10px] font-semibold transition-colors flex items-center justify-center gap-1 border border-[#82C8F9]/30 cursor-pointer truncate"
-                                    title="Setujui ke Siap Post"
-                                  >
-                                    <FiCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
-                                    <span className="truncate">Setujui</span>
-                                  </button>
-                                </div>
-                              )}
+                            {col.id === "ready" && (
+                              <div className="flex items-center gap-1 sm:gap-1.5 w-full min-w-0">
+                                <button
+                                  onClick={() => onMoveCardStatus(card.id, "review")}
+                                  className="p-1 sm:p-1.5 rounded-lg bg-[#082466] hover:bg-[#0A4BA8] text-slate-300 text-xs border border-[#0A4BA8] cursor-pointer shrink-0"
+                                  title="Kembalikan ke Review"
+                                >
+                                  <FiArrowLeft className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+                                </button>
+                                <button
+                                  onClick={() => handlePublish(card.id)}
+                                  className="flex-1 min-w-0 py-1 sm:py-1.5 px-1.5 sm:px-2 rounded-lg bg-[#1571DC] hover:bg-[#0A4BA8] text-white text-[9px] sm:text-[10px] font-semibold transition-all flex items-center justify-center gap-1 border border-[#82C8F9]/30 cursor-pointer truncate"
+                                  title="Tandai Sudah Post"
+                                >
+                                  <FiSend className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+                                  <span className="truncate">Sudah Post</span>
+                                </button>
+                              </div>
+                            )}
 
-                              {col.id === "revision" && (
-                                <div className="grid grid-cols-2 gap-1 sm:gap-1.5 w-full min-w-0">
-                                  <button
-                                    onClick={() => onMoveCardStatus(card.id, "review")}
-                                    className="py-1 px-1 sm:px-1.5 rounded-lg bg-[#082466] hover:bg-[#1571DC] text-[#82C8F9] hover:text-white text-[9px] sm:text-[10px] font-semibold transition-colors flex items-center justify-center border border-[#0A4BA8] cursor-pointer truncate"
-                                    title="Kembalikan ke Review"
-                                  >
-                                    <span className="truncate">Ke Review</span>
-                                  </button>
-                                  <button
-                                    onClick={() => handleAtasanApprove(card.id)}
-                                    className="py-1 px-1 sm:px-1.5 rounded-lg bg-[#1571DC] hover:bg-[#0A4BA8] text-white text-[9px] sm:text-[10px] font-semibold transition-colors flex items-center justify-center gap-1 border border-[#82C8F9]/30 cursor-pointer truncate"
-                                    title="Langsung Setujui"
-                                  >
-                                    <FiCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
-                                    <span className="truncate">Setujui</span>
-                                  </button>
-                                </div>
-                              )}
-
-                              {col.id === "ready" && (
-                                <div className="flex items-center gap-1 sm:gap-1.5 w-full min-w-0">
-                                  <button
-                                    onClick={() => onMoveCardStatus(card.id, "review")}
-                                    className="p-1 sm:p-1.5 rounded-lg bg-[#082466] hover:bg-[#0A4BA8] text-slate-300 text-xs border border-[#0A4BA8] cursor-pointer shrink-0"
-                                    title="Kembalikan ke Review"
-                                  >
-                                    <FiArrowLeft className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
-                                  </button>
-                                  <button
-                                    onClick={() => handleAtasanPublish(card.id)}
-                                    className="flex-1 min-w-0 py-1 sm:py-1.5 px-1.5 sm:px-2 rounded-lg bg-[#1571DC] hover:bg-[#0A4BA8] text-white text-[9px] sm:text-[10px] font-semibold transition-all flex items-center justify-center gap-1 border border-[#82C8F9]/30 cursor-pointer truncate"
-                                    title="Tandai Sudah Post"
-                                  >
-                                    <FiSend className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
-                                    <span className="truncate">Sudah Post</span>
-                                  </button>
-                                </div>
-                              )}
-
-                              {col.id === "published" && (
-                                <div className="flex items-center justify-between text-[9px] sm:text-[10px] gap-1.5">
-                                  <span className="text-purple-300 font-semibold flex items-center gap-1 truncate min-w-0">
-                                    <FiCheckCircle className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-purple-400 shrink-0" />
-                                    <span className="truncate">Terpublikasi</span>
-                                  </span>
-                                  <button
-                                    onClick={() => onMoveCardStatus(card.id, "ready")}
-                                    className="px-1.5 sm:px-2 py-0.5 rounded bg-[#082466] hover:bg-[#0A4BA8] text-slate-300 text-[9px] sm:text-[10px] border border-[#0A4BA8] cursor-pointer shrink-0"
-                                  >
-                                    Revert
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-                          )}
+                            {col.id === "published" && (
+                              <div className="flex items-center justify-between text-[9px] sm:text-[10px] gap-1.5">
+                                <span className="text-purple-300 font-semibold flex items-center gap-1 truncate min-w-0">
+                                  <FiCheckCircle className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-purple-400 shrink-0" />
+                                  <span className="truncate">Terpublikasi</span>
+                                </span>
+                                <button
+                                  onClick={() => onMoveCardStatus(card.id, "ready")}
+                                  className="px-1.5 sm:px-2 py-0.5 rounded bg-[#082466] hover:bg-[#0A4BA8] text-slate-300 text-[9px] sm:text-[10px] border border-[#0A4BA8] cursor-pointer shrink-0"
+                                >
+                                  Revert
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </motion.div>
                     );

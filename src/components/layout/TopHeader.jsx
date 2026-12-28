@@ -10,8 +10,6 @@ export default function TopHeader({
   onLogout,
   onOpenProfileModal,
 }) {
-  const isAtasan = currentUser?.role === "atasan";
-
   return (
     <header className="hidden lg:flex items-center justify-between px-8 py-4 border-b border-[#0A4BA8]/80 bg-[#010F22]/85 backdrop-blur-xl sticky top-0 z-20 relative">
       <div className="text-left">

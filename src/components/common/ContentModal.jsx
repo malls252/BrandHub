@@ -26,13 +26,11 @@ export default function ContentModal({
   defaultStatus = "draft",
   currentUser,
 }) {
-  const isUserPegawai = currentUser?.role === "pegawai";
-
   const [formData, setFormData] = useState({
     title: "",
     pillar: contentPillars[0]?.name || "Edukasi Teknis",
     platform: "Instagram",
-    status: isUserPegawai ? "draft" : defaultStatus,
+    status: defaultStatus,
     scheduledDate: new Date().toISOString().split("T")[0],
     scheduledTime: "12:00",
     assignee: currentUser?.name || "Tim Kreatif",
@@ -50,7 +48,7 @@ export default function ContentModal({
         title: editingCard.title || "",
         pillar: editingCard.pillar || contentPillars[0]?.name,
         platform: editingCard.platform || "Instagram",
-        status: editingCard.status || (isUserPegawai ? "draft" : "draft"),
+        status: editingCard.status || "draft",
         scheduledDate: editingCard.scheduledDate || new Date().toISOString().split("T")[0],
         scheduledTime: editingCard.scheduledTime || "12:00",
         assignee: editingCard.assignee || currentUser?.name || "Tim Kreatif",
@@ -64,7 +62,7 @@ export default function ContentModal({
         title: "",
         pillar: contentPillars[0]?.name || "Edukasi Teknis",
         platform: "Instagram",
-        status: isUserPegawai ? "draft" : defaultStatus,
+        status: defaultStatus,
         scheduledDate: new Date().toISOString().split("T")[0],
         scheduledTime: "12:00",
         assignee: currentUser?.name || "Tim Kreatif",
@@ -75,7 +73,7 @@ export default function ContentModal({
       });
     }
     setErrors({});
-  }, [editingCard, defaultStatus, isOpen, isUserPegawai, currentUser]);
+  }, [editingCard, defaultStatus, isOpen, currentUser]);
 
   if (!isOpen) return null;
 
@@ -96,7 +94,7 @@ export default function ContentModal({
       title: formData.title.trim(),
       pillar: formData.pillar,
       platform: formData.platform,
-      status: isUserPegawai ? "draft" : formData.status,
+      status: formData.status,
       scheduledDate: formData.scheduledDate,
       scheduledTime: formData.scheduledTime,
       assignee: formData.assignee,
@@ -217,34 +215,18 @@ export default function ContentModal({
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
                 Status Kolom
               </label>
-              {isUserPegawai && (
-                <span className="text-[10px] text-blue-300 font-semibold px-2 py-0.5 rounded bg-[#010F22] border border-[#0A4BA8]">
-                  {formData.status === "revision" ? "Status Revisi" : "Otomatis Draft"}
-                </span>
-              )}
             </div>
-            {isUserPegawai ? (
-              <div className="p-2.5 rounded-xl bg-[#010F22] border border-[#0A4BA8] text-xs text-[#82C8F9] flex items-center justify-between">
-                <span className="font-semibold">
-                  {formData.status === "revision" ? "Revisi (Perlu Perbaikan)" : "Draft Design"}
-                </span>
-                <span className="text-[10px] text-slate-400">
-                  {formData.status === "revision" ? "Ajukan ke Review setelah diperbaiki" : "Diajukan ke Review setelah siap"}
-                </span>
-              </div>
-            ) : (
-              <select
-                value={formData.status}
-                onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#010F22] border border-[#0A4BA8] text-white focus:outline-none focus:border-[#1571DC] text-sm"
-              >
-                {STATUSES.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            )}
+            <select
+              value={formData.status}
+              onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#010F22] border border-[#0A4BA8] text-white focus:outline-none focus:border-[#1571DC] text-sm"
+            >
+              {STATUSES.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Penanggung Jawab Pelaksana */}

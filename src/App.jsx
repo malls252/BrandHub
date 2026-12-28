@@ -410,15 +410,13 @@ export default function App() {
   const getSubtitle = () => {
     switch (activeTab) {
       case "dashboard":
-        return `Pusat ringkasan & kendali sosial media Computing ID (${currentUser?.role === "atasan" ? "Mode Reviewer" : "Mode Anggota"})`;
+        return "Pusat ringkasan & kendali sosial media Computing ID";
       case "brand-guidelines":
         return "3 Karakter Utama (Kompeten, Terpercaya, Membumi) & Tone of Voice Boleh vs Hindari";
       case "content-pillars":
         return "Distribusi 5 pilar konten, target format, dan bank ide hook";
       case "content-ideas":
-        return currentUser?.role === "atasan"
-          ? "Konfirmasi & Review Ide Konten: Berikan persetujuan (ACC) atau catatan penyesuaian usulan ide tim"
-          : "Pengajuan Ide Konten: Usulkan judul dan topik baru untuk ditinjau oleh Reviewer";
+        return "Pengajuan & Manajemen Ide Konten: Usulkan, setujui, atau kelola topik konten tim";
       case "design-ref":
         return "Palet warna resmi (#010F22, #082466, #0A4BA8, #1571DC, #82C8F9, #DAF0FF), font & aturan logo";
       case "competitors":
@@ -426,9 +424,7 @@ export default function App() {
       case "mascot-studio":
         return "Galeri 16 aset varian pose 3D resmi CompBot (PNG Transparan High-Res) siap unduh";
       case "content-planner":
-        return currentUser?.role === "atasan"
-          ? "Kanban Reviewer: Approval draft, ubah status ke Siap Post secara realtime tanpa reload"
-          : "Kanban Anggota: Input draft ide konten & pantau status approval secara realtime";
+        return "Kanban Board: Kelola draft, review, revisi, hingga publikasi konten secara realtime";
       case "posting-schedule":
         return "Rekomendasi slot hari & jam terbaik peak engagement (WIB)";
       default:

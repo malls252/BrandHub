@@ -6,10 +6,6 @@ import {
 } from "framer-motion";
 import {
   FiShield,
-  FiCheckCircle,
-  FiAlertCircle,
-  FiKey,
-  FiX,
 } from "react-icons/fi";
 import {
   loginWithGoogleUser,
@@ -20,7 +16,6 @@ import {
   parseGoogleJwt,
   loadGoogleScript,
 } from "../../utils/googleAuth";
-import { syncRegistrationCodeFromNeon } from "../../utils/registrationCodeStorage";
 
 // Tips interaktif yang dapat diklik pada maskot
 const MASCOT_TIPS = [
@@ -240,25 +235,16 @@ export default function LoginPage({ onLoginSuccess, onShowToast }) {
 
   const googleBtnContainerRef = useRef(null);
 
-  // Sinkronisasi data user dan kode pendaftaran dari Neon PostgreSQL saat pertama kali load
+  // Sinkronisasi data user dari Neon PostgreSQL saat pertama kali load
   useEffect(() => {
     syncUsersFromNeon().catch((e) => console.warn("Neon user sync error:", e));
-    syncRegistrationCodeFromNeon().catch((e) => console.warn("Neon code sync error:", e));
   }, []);
 
   // Google OAuth state (dari .env atau storage)
   const googleClientId = getStoredGoogleClientId();
 
-  // Google Registration with Access Code Modal state
-  const [pendingGoogleUser, setPendingGoogleUser] = useState(null);
-  const [googleRegCode, setGoogleRegCode] = useState("");
-  const [googleCodeError, setGoogleCodeError] = useState("");
-
   // Dynamic Mascot Dialogue based on state
   const getMascotDialogue = () => {
-    if (pendingGoogleUser) {
-      return "Pastikan kode akses tim Anda valid dalam batas 1x24 jam dari Reviewer Utama ya!";
-    }
     if (isMascotClicked) {
       return MASCOT_TIPS[mascotTipIndex];
     }
@@ -293,13 +279,6 @@ export default function LoginPage({ onLoginSuccess, onShowToast }) {
                       picture: profile.picture || "",
                       sub: profile.sub || "",
                     });
-
-                    if (res?.isNewGoogleUser) {
-                      setPendingGoogleUser(profile);
-                      setGoogleRegCode("");
-                      setGoogleCodeError("");
-                      return;
-                    }
 
                     if (res?.success && res?.user) {
                       onShowToast?.({
@@ -380,43 +359,6 @@ export default function LoginPage({ onLoginSuccess, onShowToast }) {
         type: "info",
         message: "Sedang memuat layanan Google Identity Services...",
       });
-    }
-  };
-
-  // Handle Google Registration Code Submission (Akun Google Baru)
-  const handlePendingGoogleSubmit = async (e) => {
-    e.preventDefault();
-    if (!googleRegCode.trim()) {
-      setGoogleCodeError("Kode Akses Tim wajib diisi.");
-      return;
-    }
-
-    setIsGoogleLoading(true);
-    setGoogleCodeError("");
-    try {
-      const res = await loginWithGoogleUser({
-        email: pendingGoogleUser.email,
-        name: pendingGoogleUser.name || pendingGoogleUser.email.split("@")[0],
-        picture: pendingGoogleUser.picture || "",
-        sub: pendingGoogleUser.sub || "",
-        registrationCode: googleRegCode.trim(),
-      });
-
-      if (res?.success && res?.user) {
-        onShowToast?.({
-          type: "success",
-          message: `Registrasi Google berhasil! Selamat datang di tim, ${res.user.name}.`,
-        });
-        setPendingGoogleUser(null);
-        onLoginSuccess(res.user);
-      } else {
-        setGoogleCodeError(res?.message || "Kode akses tidak valid atau telah kedaluwarsa.");
-      }
-    } catch (err) {
-      console.error("Error validasi kode akses Google:", err);
-      setGoogleCodeError("Terjadi kendala saat memverifikasi kode pendaftaran.");
-    } finally {
-      setIsGoogleLoading(false);
     }
   };
 
@@ -580,7 +522,7 @@ export default function LoginPage({ onLoginSuccess, onShowToast }) {
                 Masuk ke Brand Hub
               </h2>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Autentikasi seluruh anggota tim menggunakan Google OAuth. Akun baru akan diminta memasukkan Kode Akses Tim (1x24 Jam).
+                Autentikasi seluruh anggota tim menggunakan Google OAuth.
               </p>
             </div>
 
@@ -628,111 +570,6 @@ export default function LoginPage({ onLoginSuccess, onShowToast }) {
           </div>
         </motion.div>
       </div>
-
-      {/* Modal Otorisasi Kode Akses Tim untuk Akun Google Baru */}
-      <AnimatePresence>
-        {pendingGoogleUser && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-            <motion.div
-              initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.92, y: 15 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 15 }}
-              className="w-full max-w-md p-6 rounded-2xl bg-[#082466] border border-[#1571DC]/50 shadow-2xl space-y-4 text-left relative"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-xl bg-[#0A4BA8] border border-[#82C8F9]/40 flex items-center justify-center text-[#82C8F9]">
-                    <FiKey className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-white">Kode Akses Pendaftaran Tim</h3>
-                    <p className="text-xs text-slate-300">Otorisasi Akun Google Baru</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPendingGoogleUser(null);
-                    setGoogleCodeError("");
-                  }}
-                  className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-[#0A4BA8]/50 transition-colors cursor-pointer"
-                >
-                  <FiX className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Profil Google preview */}
-              <div className="p-3 rounded-xl bg-[#010F22] border border-[#0A4BA8] flex items-center gap-3">
-                {pendingGoogleUser.picture ? (
-                  <img
-                    src={pendingGoogleUser.picture}
-                    alt={pendingGoogleUser.name}
-                    className="w-10 h-10 rounded-full border border-[#82C8F9] object-cover"
-                  />
-                ) : (
-                  <div className="w-10 h-10 rounded-full bg-[#1571DC] text-white font-bold flex items-center justify-center">
-                    {pendingGoogleUser.name?.charAt(0) || "G"}
-                  </div>
-                )}
-                <div className="overflow-hidden">
-                  <p className="text-sm font-bold text-white truncate">{pendingGoogleUser.name}</p>
-                  <p className="text-xs text-[#82C8F9] font-mono truncate">{pendingGoogleUser.email}</p>
-                </div>
-              </div>
-
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Pendaftaran anggota baru dibatasi. Masukkan <strong className="text-white">Kode Akses Tim (1x24 Jam)</strong> yang aktif <strong className="text-[#82C8F9]"></strong> untuk menyelesaikan pendaftaran akun Anda.
-              </p>
-
-              {googleCodeError && (
-                <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/40 text-rose-300 text-xs flex items-center gap-2">
-                  <FiAlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{googleCodeError}</span>
-                </div>
-              )}
-
-              <form onSubmit={handlePendingGoogleSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1 flex items-center gap-1.5">
-                    <FiKey className="w-3.5 h-3.5 text-[#82C8F9]" /> Kode Akses Tim
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    autoFocus
-                    value={googleRegCode}
-                    onChange={(e) => setGoogleRegCode(e.target.value.toUpperCase())}
-                    placeholder="Contoh: CID-8X2K9M"
-                    maxLength={12}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#010F22] border border-[#0A4BA8] text-white font-mono uppercase tracking-wider placeholder:text-slate-500 focus:outline-none focus:border-[#82C8F9] focus:ring-2 focus:ring-[#1571DC]/30 text-sm transition-all"
-                  />
-                </div>
-
-                <div className="flex items-center justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPendingGoogleUser(null);
-                      setGoogleCodeError("");
-                    }}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-[#010F22] border border-[#0A4BA8] transition-colors cursor-pointer"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isGoogleLoading}
-                    className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#1571DC] to-[#0A4BA8] hover:from-[#1571DC] hover:to-[#1571DC] shadow-lg shadow-[#1571DC]/30 border border-[#82C8F9]/40 flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
-                  >
-                    <FiCheckCircle className="w-4 h-4" />
-                    <span>{isGoogleLoading ? "Memverifikasi..." : "Verifikasi & Aktifkan"}</span>
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

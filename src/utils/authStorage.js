@@ -3,9 +3,7 @@
  * Mengelola sesi login, database user (Neon PostgreSQL + LocalStorage), dan proteksi brute-force
  */
 
-import { companyAdminAccounts, defaultStaffAccounts } from "../data/authData";
-import { sql, isNeonConfigured } from "../lib/neonClient";
-import { validateRegistrationCode, PRIMARY_REVIEWER_EMAIL } from "./registrationCodeStorage";
+import { sql } from "../lib/neonClient";
 
 const USERS_KEY = "computing_id_registered_users_v1";
 const SESSION_KEY = "computing_id_active_session_v1";
@@ -133,15 +131,7 @@ export const getAllUsers = () => {
     const parsedCustom = customUsers ? JSON.parse(customUsers) : [];
     const userMap = new Map();
 
-    // 1. Akun default bawaan sistem
-    [...companyAdminAccounts, ...defaultStaffAccounts].forEach((u) => {
-      const emailKey = (u.email || "").trim().toLowerCase();
-      if (emailKey) {
-        userMap.set(emailKey, { ...u });
-      }
-    });
-
-    // 2. Akun lokal / synced (meng-override default jika profil/avatar telah diperbarui)
+    // Akun lokal / synced (semua role diseragamkan menjadi 'user')
     parsedCustom.forEach((u) => {
       const emailKey = (u.email || "").trim().toLowerCase();
       if (emailKey) {
@@ -149,6 +139,8 @@ export const getAllUsers = () => {
         userMap.set(emailKey, {
           ...existing,
           ...u,
+          role: "user",
+          badge: "User",
           avatar: !u.avatar || (typeof u.avatar === "string" && u.avatar.includes("dicebear"))
             ? (existing.avatar || DEFAULT_AVATAR)
             : u.avatar,
@@ -159,7 +151,7 @@ export const getAllUsers = () => {
     return Array.from(userMap.values());
   } catch (err) {
     console.error("Gagal membaca database user:", err);
-    return [...companyAdminAccounts, ...defaultStaffAccounts];
+    return [];
   }
 };
 
@@ -195,10 +187,10 @@ export const syncUsersFromNeon = async () => {
             name: u.name || existing.name,
             email: u.email,
             password: u.password || existing.password || "",
-            role: u.role || existing.role || "pegawai",
-            title: u.title || existing.title || "Social Media Specialist",
+            role: "user",
+            title: u.title && u.title !== "Reviewer / Admin" ? u.title : (existing.title || "Social Media Specialist"),
             division: u.division || existing.division || "Social Media Division",
-            badge: u.badge || existing.badge || (u.role === "atasan" ? "Reviewer" : "Anggota"),
+            badge: "User",
             avatar: finalAvatar,
             authProvider: u.auth_provider || existing.authProvider || "local",
             createdAt: u.created_at || existing.createdAt,
@@ -224,6 +216,11 @@ export const getCurrentUser = () => {
       const parsed = JSON.parse(session);
       if (!parsed.avatar || (typeof parsed.avatar === "string" && parsed.avatar.includes("dicebear"))) {
         parsed.avatar = DEFAULT_AVATAR;
+      }
+      parsed.role = "user";
+      parsed.badge = "User";
+      if (parsed.title === "Reviewer / Admin") {
+        parsed.title = "Social Media Specialist";
       }
       return parsed;
     }
@@ -275,10 +272,10 @@ export const loginUser = (email, password) => {
       id: found.id,
       name: found.name,
       email: found.email,
-      role: found.role,
-      title: found.title || (found.role === "atasan" ? "Reviewer / Admin" : "Social Media Specialist"),
+      role: "user",
+      title: found.title && found.title !== "Reviewer / Admin" ? found.title : "Social Media Specialist",
       division: found.division || "Social Media Division",
-      badge: found.badge || (found.role === "atasan" ? "Reviewer" : "Anggota"),
+      badge: "User",
       avatar: !found.avatar || (typeof found.avatar === "string" && found.avatar.includes("dicebear")) ? DEFAULT_AVATAR : found.avatar,
       authProvider: found.authProvider || "local",
       loginTime: new Date().toISOString(),
@@ -316,14 +313,8 @@ export const loginUser = (email, password) => {
 // ==========================================
 // PROSES REGISTRASI DENGAN SIMPAN KE NEON DB
 // ==========================================
-export const registerUser = async ({ name, email, division, password, registrationCode }) => {
+export const registerUser = async ({ name, email, division, password }) => {
   const normalizedEmail = (email || "").trim().toLowerCase();
-
-  // Validasi Wajib Kode Akses Pendaftaran Tim (1x24 Jam)
-  const codeValidation = validateRegistrationCode(registrationCode);
-  if (!codeValidation.isValid) {
-    return { success: false, message: codeValidation.message };
-  }
 
   const users = getAllUsers();
   const existing = users.find(
@@ -334,15 +325,15 @@ export const registerUser = async ({ name, email, division, password, registrati
     return { success: false, message: "Email ini sudah terdaftar. Silakan gunakan email lain atau login langsung." };
   }
 
-  const newStaff = {
-    id: `staff-${Date.now()}`,
+  const newUser = {
+    id: `user-${Date.now()}`,
     name: name.trim(),
     email: normalizedEmail,
     password: password,
-    role: "pegawai",
+    role: "user",
     title: "Social Media Specialist",
     division: division || "Marketing & Content",
-    badge: "Staff Specialist",
+    badge: "User",
     avatar: DEFAULT_AVATAR,
     authProvider: "local",
     createdAt: new Date().toISOString(),
@@ -352,10 +343,10 @@ export const registerUser = async ({ name, email, division, password, registrati
   try {
     const customUsers = localStorage.getItem(USERS_KEY);
     const parsedCustom = customUsers ? JSON.parse(customUsers) : [];
-    parsedCustom.push(newStaff);
+    parsedCustom.push(newUser);
     localStorage.setItem(USERS_KEY, JSON.stringify(parsedCustom));
   } catch (err) {
-    console.error("Gagal menyimpan pendaftaran pegawai lokal:", err);
+    console.error("Gagal menyimpan pendaftaran user lokal:", err);
   }
 
   // 2. Simpan secara asinkron ke Neon PostgreSQL Database
@@ -365,31 +356,33 @@ export const registerUser = async ({ name, email, division, password, registrati
         INSERT INTO public.users (
           id, name, email, password, role, title, division, badge, avatar, auth_provider, created_at, updated_at
         ) VALUES (
-          ${newStaff.id}, ${newStaff.name}, ${newStaff.email}, ${newStaff.password},
-          ${newStaff.role}, ${newStaff.title}, ${newStaff.division}, ${newStaff.badge},
-          ${newStaff.avatar}, 'local', NOW(), NOW()
+          ${newUser.id}, ${newUser.name}, ${newUser.email}, ${newUser.password},
+          ${newUser.role}, ${newUser.title}, ${newUser.division}, ${newUser.badge},
+          ${newUser.avatar}, 'local', NOW(), NOW()
         )
         ON CONFLICT (email) DO UPDATE SET
           name = EXCLUDED.name,
           password = EXCLUDED.password,
+          role = 'user',
+          badge = 'User',
           updated_at = NOW();
       `;
-      console.log("✓ Pegawai baru berhasil disimpan ke Neon PostgreSQL Database:", newStaff.email);
+      console.log("✓ User baru berhasil disimpan ke Neon PostgreSQL Database:", newUser.email);
     } catch (dbErr) {
       console.warn("Gagal menyimpan user ke Neon DB (tetap tersimpan di local):", dbErr);
     }
   }
 
   const sessionData = {
-    id: newStaff.id,
-    name: newStaff.name,
-    email: newStaff.email,
-    role: newStaff.role,
-    title: newStaff.title,
-    division: newStaff.division,
-    badge: newStaff.badge,
-    avatar: newStaff.avatar,
-    authProvider: newStaff.authProvider,
+    id: newUser.id,
+    name: newUser.name,
+    email: newUser.email,
+    role: newUser.role,
+    title: newUser.title,
+    division: newUser.division,
+    badge: newUser.badge,
+    avatar: newUser.avatar,
+    authProvider: newUser.authProvider,
     loggedInAt: new Date().toISOString(),
   };
 
@@ -405,32 +398,20 @@ export const registerUser = async ({ name, email, division, password, registrati
 // ==========================================
 // AUTENTIKASI GOOGLE OAUTH 2.0 VIA GIS TOKEN
 // ==========================================
-export const loginWithGoogleUser = async ({ email, name, picture, sub, registrationCode }) => {
+export const loginWithGoogleUser = async ({ email, name, picture, sub }) => {
   const users = getAllUsers();
   const normalizedEmail = (email || "").trim().toLowerCase();
 
   // Reset rate limit jika berhasil login Google
   resetFailedAttempts(normalizedEmail);
-  
+
   const found = users.find((u) => u.email.trim().toLowerCase() === normalizedEmail);
 
-  // Jika akun Google baru mendaftar dan bukan Reviewer Utama, wajib verifikasi kode akses tim
-  if (!found && normalizedEmail !== PRIMARY_REVIEWER_EMAIL) {
-    const codeValidation = validateRegistrationCode(registrationCode);
-    if (!codeValidation.isValid) {
-      return {
-        success: false,
-        isNewGoogleUser: true,
-        message: codeValidation.message || "Pendaftaran akun Google baru memerlukan Kode Akses Tim dari Reviewer Utama.",
-      };
-    }
-  }
-  
-  // Default role: Semua user baru otomatis Pegawai, kecuali master admin / lead reviewer
-  const role = found ? found.role : (normalizedEmail === PRIMARY_REVIEWER_EMAIL || normalizedEmail === "admin@computing.id" ? "atasan" : "pegawai");
-  const title = found?.title || (role === "atasan" ? "Reviewer / Admin" : "Social Media Specialist");
+  // Semua user memiliki role seragam 'user' tanpa admin
+  const role = "user";
+  const title = found?.title && found.title !== "Reviewer / Admin" ? found.title : "Social Media Specialist";
   const division = found?.division || "Social Media Division";
-  const badge = found?.badge || (role === "atasan" ? "Reviewer" : "Anggota");
+  const badge = "User";
   
   // Pertahankan foto kustom jika user sudah pernah mengunggah/mengubah foto
   const hasCustomAvatar = found?.avatar && !found.avatar.includes("dicebear") && found.avatar !== DEFAULT_AVATAR;
@@ -510,133 +491,7 @@ export const loginWithGoogleUser = async ({ email, name, picture, sub, registrat
   return { success: true, user: sessionData };
 };
 
-// ==========================================
-// MANAJEMEN USER & RBAC (ADMIN APPROVAL WORKFLOW)
-// ==========================================
-
-// Ubah Role User (Promote to Reviewer / Demote to Anggota)
-export const updateUserRole = async (targetEmail, newRole) => {
-  const normalizedEmail = (targetEmail || "").trim().toLowerCase();
-  const validRole = newRole === "atasan" ? "atasan" : "pegawai";
-
-  // Reviewer Utama tidak dapat diturunkan ke status pegawai
-  if (normalizedEmail === PRIMARY_REVIEWER_EMAIL && validRole === "pegawai") {
-    return {
-      success: false,
-      message: "Akun Reviewer Utama tidak dapat diturunkan ke Anggota.",
-    };
-  }
-
-  const newBadge = validRole === "atasan" ? "Reviewer" : "Anggota";
-  const newTitle = validRole === "atasan" ? "Reviewer / Admin" : "Social Media Specialist";
-
-  // 1. Update di LocalStorage USERS_KEY
-  try {
-    const raw = localStorage.getItem(USERS_KEY);
-    let list = raw ? JSON.parse(raw) : [];
-    let updated = false;
-
-    list = list.map((u) => {
-      if (u.email.trim().toLowerCase() === normalizedEmail) {
-        updated = true;
-        return {
-          ...u,
-          role: validRole,
-          badge: newBadge,
-          title: newTitle,
-        };
-      }
-      return u;
-    });
-
-    // Jika belum ada di list kustom (misal default account), tambahkan
-    if (!updated) {
-      const all = getAllUsers();
-      const existing = all.find((u) => u.email.trim().toLowerCase() === normalizedEmail);
-      if (existing) {
-        list.push({
-          ...existing,
-          role: validRole,
-          badge: newBadge,
-          title: newTitle,
-        });
-      }
-    }
-
-    localStorage.setItem(USERS_KEY, JSON.stringify(list));
-
-    // 2. Jika user yang diubah adalah session user saat ini, update session aktif
-    const currentSession = getCurrentUser();
-    if (currentSession && currentSession.email.trim().toLowerCase() === normalizedEmail) {
-      const newSession = {
-        ...currentSession,
-        role: validRole,
-        badge: newBadge,
-        title: newTitle,
-      };
-      localStorage.setItem(SESSION_KEY, JSON.stringify(newSession));
-    }
-  } catch (err) {
-    console.error("Gagal update role lokal:", err);
-  }
-
-  // 3. Update ke Neon PostgreSQL
-  if (sql) {
-    try {
-      await sql`
-        UPDATE public.users 
-        SET role = ${validRole}, badge = ${newBadge}, title = ${newTitle}, updated_at = NOW()
-        WHERE LOWER(email) = ${normalizedEmail};
-      `;
-      console.log(`✓ Role user ${normalizedEmail} berhasil diperbarui di Neon DB menjadi ${validRole}`);
-    } catch (dbErr) {
-      console.warn("Gagal update role di Neon DB:", dbErr);
-    }
-  }
-
-  return {
-    success: true,
-    email: normalizedEmail,
-    newRole: validRole,
-    message: `Role untuk ${normalizedEmail} berhasil diubah menjadi ${validRole === "atasan" ? "Reviewer" : "Anggota"}.`,
-  };
-};
-
-// Hapus Akun User (Admin Action)
-export const deleteUserAccount = async (targetEmail) => {
-  const normalizedEmail = (targetEmail || "").trim().toLowerCase();
-
-  // Tidak boleh menghapus reviewer utama atau master admin
-  if (normalizedEmail === PRIMARY_REVIEWER_EMAIL || normalizedEmail === "admin@computing.id") {
-    return { success: false, message: "Akun Reviewer Utama tidak dapat dihapus." };
-  }
-
-  // 1. Hapus dari LocalStorage
-  try {
-    const raw = localStorage.getItem(USERS_KEY);
-    if (raw) {
-      const list = JSON.parse(raw);
-      const filtered = list.filter((u) => u.email.trim().toLowerCase() !== normalizedEmail);
-      localStorage.setItem(USERS_KEY, JSON.stringify(filtered));
-    }
-  } catch (err) {
-    console.error("Gagal hapus user lokal:", err);
-  }
-
-  // 2. Hapus dari Neon PostgreSQL
-  if (sql) {
-    try {
-      await sql`DELETE FROM public.users WHERE LOWER(email) = ${normalizedEmail};`;
-      console.log(`✓ User ${normalizedEmail} berhasil dihapus dari Neon DB`);
-    } catch (dbErr) {
-      console.warn("Gagal hapus user dari Neon DB:", dbErr);
-    }
-  }
-
-  return { success: true, message: `Akun ${normalizedEmail} berhasil dihapus dari sistem.` };
-};
-
-// Ambil Seluruh Data User Unik untuk Panel Admin
+// Ambil Seluruh Data User Unik
 export const getUniqueRegisteredUsers = () => {
   const all = getAllUsers();
   const seen = new Set();
@@ -732,8 +587,8 @@ export const updateUserProfile = async ({
     try {
       const allUsers = getAllUsers();
       const targetUser = allUsers.find((u) => u.email.trim().toLowerCase() === normalizedEmail) || {};
-      const finalRole = targetUser.role || "pegawai";
-      const finalBadge = targetUser.badge || (finalRole === "atasan" ? "Reviewer" : "Anggota");
+      const finalRole = "user";
+      const finalBadge = "User";
       const finalId = targetUser.id || `user-${Date.now()}`;
       const finalAuth = targetUser.authProvider || "local";
       const finalPassword = newPassword || targetUser.password || "";
@@ -779,8 +634,4 @@ export const logoutUser = () => {
     console.error("Gagal logout:", err);
   }
 };
-
-// Helper Cek Role
-export const isAtasan = (user) => user?.role === "atasan";
-export const isPegawai = (user) => user?.role === "pegawai";
 

@@ -39,8 +39,6 @@ export default function ContentIdeas({
   onShowToast,
   setActiveTab,
 }) {
-  const isAtasan = currentUser?.role === "atasan";
-  const isPegawai = currentUser?.role === "pegawai";
   const shouldReduceMotion = useReducedMotion();
 
   const [activeFilter, setActiveFilter] = useState("all"); // "all" | "pending" | "approved" | "rejected"
@@ -115,8 +113,8 @@ export default function ContentIdeas({
       description: formData.description.trim(),
       pillar: formData.pillar,
       platform: formData.platform,
-      author: currentUser?.name || "Anggota",
-      authorRole: currentUser?.role || "pegawai",
+      author: currentUser?.name || "User",
+      authorRole: "user",
       status: "pending",
       adminNote: "",
       createdAt: new Date().toISOString(),
@@ -313,8 +311,7 @@ export default function ContentIdeas({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <AnimatePresence>
               {filteredIdeas.map((idea) => {
-                const isOwner = currentUser?.name === idea.author;
-                const canDelete = isAtasan || (isPegawai && isOwner && idea.status === "pending");
+                const canDelete = true;
 
                 return (
                   <motion.div
@@ -398,7 +395,7 @@ export default function ContentIdeas({
                           <FiUser className="w-3 h-3 text-[#82C8F9]" />
                           <span className="text-slate-300 font-medium">{idea.author}</span>
                           <span className="text-[10px] text-slate-500">
-                            ({idea.authorRole === "atasan" ? "Reviewer" : "Anggota"})
+                            (User)
                           </span>
                         </span>
                         <span>
@@ -411,8 +408,8 @@ export default function ContentIdeas({
 
                       {/* Action Buttons Row */}
                       <div className="flex items-center gap-2 flex-wrap">
-                        {/* 1. REVIEWER ACTIONS */}
-                        {isAtasan && idea.status === "pending" && (
+                        {/* ACTIONS */}
+                        {idea.status === "pending" && (
                           <div className="grid grid-cols-2 gap-2 w-full">
                             <motion.button
                               whileTap={shouldReduceMotion ? {} : { scale: 0.95 }}
@@ -607,7 +604,7 @@ export default function ContentIdeas({
         )}
       </AnimatePresence>
 
-      {/* REJECTION REASON MODAL (KHUSUS ATASAN) */}
+      {/* REJECTION REASON MODAL */}
       <AnimatePresence>
         {rejectModalIdea && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">

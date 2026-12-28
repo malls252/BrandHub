@@ -41,8 +41,6 @@ export default function ReviewCommentModal({
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editingText, setEditingText] = useState("");
 
-  const isUserAtasan = currentUser?.role === "atasan";
-
   if (!isOpen || !card) return null;
 
   const comments = Array.isArray(card.comments) ? card.comments : [];
@@ -60,9 +58,9 @@ export default function ReviewCommentModal({
 
     const newComment = {
       id: `comm-${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-      author: currentUser?.name || (isUserAtasan ? "Reviewer" : "Anggota"),
-      role: currentUser?.role || "pegawai",
-      authorRoleLabel: isUserAtasan ? "Lead Reviewer" : "Kontributor (Anggota)",
+      author: currentUser?.name || "User",
+      role: "user",
+      authorRoleLabel: "User",
       text: commentText.trim(),
       createdAt: new Date().toISOString(),
     };
@@ -129,13 +127,13 @@ export default function ReviewCommentModal({
     });
   };
 
-  const handleAtasanApproveWithComment = () => {
+  const handleApproveWithComment = () => {
     if (commentText.trim()) {
       const newComment = {
         id: `comm-${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-        author: currentUser?.name || "Reviewer",
-        role: "atasan",
-        authorRoleLabel: "Lead Reviewer",
+        author: currentUser?.name || "User",
+        role: "user",
+        authorRoleLabel: "User",
         text: commentText.trim(),
         createdAt: new Date().toISOString(),
       };
@@ -152,13 +150,13 @@ export default function ReviewCommentModal({
     onClose();
   };
 
-  const handleAtasanRejectWithComment = () => {
+  const handleRejectWithComment = () => {
     if (commentText.trim()) {
       const newComment = {
         id: `comm-${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-        author: currentUser?.name || "Reviewer",
-        role: "atasan",
-        authorRoleLabel: "Lead Reviewer",
+        author: currentUser?.name || "User",
+        role: "user",
+        authorRoleLabel: "User",
         text: commentText.trim(),
         createdAt: new Date().toISOString(),
       };
@@ -286,16 +284,13 @@ export default function ReviewCommentModal({
                 <FiMessageSquare className="w-8 h-8 text-slate-400 mx-auto mb-2 opacity-50" />
                 <p className="text-xs font-semibold text-slate-200">Belum Ada Catatan Review</p>
                 <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
-                  {isUserAtasan
-                    ? "Tuliskan catatan perbaikan naskah copy, saran visual, atau instruksi teknis untuk tim anggota di bawah ini."
-                    : "Materi ini belum memiliki catatan review dari Reviewer."}
+                  Tuliskan catatan perbaikan naskah copy, saran visual, atau diskusi tim di bawah ini.
                 </p>
               </div>
             ) : (
               <div className="space-y-3">
                 {comments.map((comm) => {
-                  const isCommAtasan = comm.role === "atasan";
-                  const isMyComment = comm.author === currentUser?.name || isUserAtasan;
+                  const isMyComment = comm.author === currentUser?.name;
                   const isEditingThis = editingCommentId === comm.id;
                   const isWithinLimit = isCommentWithinEditWindow(comm.createdAt);
                   const isEdited = Boolean(comm.isEdited || (comm.updatedAt && comm.updatedAt !== comm.createdAt));
@@ -303,34 +298,18 @@ export default function ReviewCommentModal({
                   return (
                     <div
                       key={comm.id}
-                      className={`p-3.5 rounded-xl border transition-all ${
-                        isCommAtasan
-                          ? "bg-[#010F22] border-[#1571DC]/60 ring-1 ring-[#1571DC]/20"
-                          : "bg-[#010F22]/70 border-[#0A4BA8]"
-                      }`}
+                      className="p-3.5 rounded-xl border transition-all bg-[#010F22]/70 border-[#0A4BA8]"
                     >
                       {/* Comment Header */}
                       <div className="flex items-center justify-between gap-2 mb-2">
                         <div className="flex items-center gap-2">
-                          <div
-                            className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
-                              isCommAtasan
-                                ? "bg-[#0A4BA8] text-[#82C8F9] border border-[#1571DC]"
-                                : "bg-[#082466] text-slate-300 border border-[#0A4BA8]"
-                            }`}
-                          >
-                            {isCommAtasan ? <FiShield className="w-3.5 h-3.5" /> : <FiUser className="w-3.5 h-3.5" />}
+                          <div className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 bg-[#082466] text-slate-300 border border-[#0A4BA8]">
+                            <FiUser className="w-3.5 h-3.5" />
                           </div>
                           <div>
                             <span className="text-xs font-bold text-white mr-2">{comm.author}</span>
-                            <span
-                              className={`text-[9px] px-1.5 py-0.2 rounded ${
-                                isCommAtasan
-                                  ? "bg-amber-950/60 text-amber-300 border border-amber-500/30 font-bold"
-                                  : "bg-[#082466] text-slate-300 border border-[#0A4BA8]"
-                              }`}
-                            >
-                              {comm.authorRoleLabel || (isCommAtasan ? "Reviewer" : "Anggota")}
+                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#082466] text-slate-300 border border-[#0A4BA8]">
+                              User
                             </span>
                           </div>
                         </div>
@@ -426,29 +405,25 @@ export default function ReviewCommentModal({
                 rows={3}
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
-                placeholder={
-                  isUserAtasan
-                    ? "Tulis catatan review, instruksi perbaikan teknis, atau feedback naskah untuk anggota..."
-                    : "Tulis balasan atau konfirmasi perbaikan naskah untuk Reviewer..."
-                }
+                placeholder="Tulis catatan review, instruksi perbaikan teknis, atau feedback naskah..."
                 className="w-full p-3 rounded-xl bg-[#082466] border border-[#0A4BA8] text-white placeholder:text-slate-500 text-xs focus:outline-none focus:border-[#1571DC] resize-none"
               />
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="text-[11px] text-slate-400">
-                Komentar : <strong className="text-white">{currentUser?.name}</strong> ({currentUser?.role === "atasan" ? "Reviewer" : "Anggota"})
+                Komentar : <strong className="text-white">{currentUser?.name}</strong> (User)
               </div>
 
               <div className="flex items-center gap-2 self-end sm:self-auto flex-wrap">
-                {/* Atasan Review Direct Action Buttons */}
-                {isUserAtasan && (card.status === "review" || card.status === "draft") && (
+                {/* Review Direct Action Buttons */}
+                {(card.status === "review" || card.status === "draft") && (
                   <>
                     <button
                       type="button"
-                      onClick={handleAtasanRejectWithComment}
+                      onClick={handleRejectWithComment}
                       className="px-3 py-2 rounded-xl bg-rose-950/60 hover:bg-rose-900 border border-rose-500/50 text-rose-300 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
-                      title="Beri Label Revisi dan kembalikan ke Draft"
+                      title="Beri Label Revisi dan pindahkan ke Revisi"
                     >
                       <FiRotateCcw className="w-3.5 h-3.5" />
                       <span>Minta Revisi</span>
@@ -456,7 +431,7 @@ export default function ReviewCommentModal({
 
                     <button
                       type="button"
-                      onClick={handleAtasanApproveWithComment}
+                      onClick={handleApproveWithComment}
                       className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow cursor-pointer"
                       title="Setujui dan pindahkan ke Siap Post"
                     >

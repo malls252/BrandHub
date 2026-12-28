@@ -69,14 +69,13 @@ export default function ProfileModal({
 
   const fileInputRef = useRef(null);
   const isLocalUser = currentUser?.authProvider !== "google";
-  const isAtasan = currentUser?.role === "atasan";
 
   // Inisialisasi Data Form saat Modal Dibuka
   useEffect(() => {
     if (currentUser && isOpen) {
       setName(currentUser.name || "");
       setDivision(currentUser.division || "Social Media Division");
-      setTitle(currentUser.title || (currentUser.role === "atasan" ? "Reviewer / Admin" : "Social Media Specialist"));
+      setTitle(currentUser.title && currentUser.title !== "Reviewer / Admin" ? currentUser.title : "Social Media Specialist");
       const currentAvatar = currentUser.avatar || DEFAULT_AVATAR;
       setAvatar(currentAvatar);
       setLocalFileName(currentAvatar.startsWith("data:") ? "Foto dari perangkat lokal" : "");
@@ -402,12 +401,8 @@ export default function ProfileModal({
                       <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#010F22] text-slate-300 border border-[#0A4BA8]">
                         {division || "Social Media Division"}
                       </span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                        isAtasan
-                          ? "bg-[#0A4BA8] text-[#82C8F9] border border-[#1571DC]"
-                          : "bg-[#082466] text-slate-300 border border-[#0A4BA8]"
-                      }`}>
-                        {isAtasan ? "Reviewer" : "Anggota"}
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#082466] text-[#82C8F9] border border-[#0A4BA8]">
+                        User
                       </span>
                     </div>
                   </div>

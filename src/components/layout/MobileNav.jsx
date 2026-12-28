@@ -28,7 +28,6 @@ export default function MobileNav({
   onOpenProfileModal,
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const isAtasan = currentUser?.role === "atasan";
 
   const bottomNavItems = [
     { id: "dashboard", label: "Dashboard", icon: FiLayout },
@@ -52,7 +51,7 @@ export default function MobileNav({
           <div className="text-left">
             <h2 className="text-xs font-bold text-white tracking-wide">Computing ID</h2>
             <p className="text-[10px] text-slate-300">
-              {currentUser?.name ? `${currentUser.name} (${isAtasan ? "Reviewer" : "Anggota"})` : "Social Media Specialist"}
+              {currentUser?.name ? `${currentUser.name} (User)` : "Social Media Specialist"}
             </p>
           </div>
         </div>
@@ -119,12 +118,8 @@ export default function MobileNav({
                       <span className="truncate">{currentUser?.name}</span>
                       <FiEdit className="w-2.5 h-2.5 text-slate-400 shrink-0" />
                     </p>
-                    <span
-                      className={`text-[9px] font-bold px-1.5 py-0.2 rounded inline-block ${
-                        isAtasan ? "bg-[#082466] text-[#82C8F9]" : "bg-[#082466] text-slate-300"
-                      }`}
-                    >
-                      {isAtasan ? "Reviewer" : "Anggota"}
+                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded inline-block bg-[#082466] text-[#82C8F9]">
+                      User
                     </span>
                   </div>
                 </button>

@@ -40,7 +40,6 @@ export default function Sidebar({
   onOpenProfileModal,
 }) {
 
-  const isAtasan = currentUser?.role === "atasan";
   const shouldReduceMotion = useReducedMotion();
 
   return (
@@ -154,12 +153,8 @@ export default function Sidebar({
                 <span className="truncate">{currentUser?.name || "User"}</span>
                 <FiEdit className="w-2.5 h-2.5 text-slate-400 group-hover:text-[#82C8F9] shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
               </p>
-              <span
-                className={`text-[10px] font-medium px-2 py-0.5 rounded-full inline-block ${
-                  isAtasan ? "bg-[#010F22] text-[#82C8F9] border border-[#0A4BA8]" : "bg-[#010F22] text-slate-300 border border-[#0A4BA8]"
-                }`}
-              >
-                {isAtasan ? "Reviewer" : "Anggota"}
+              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full inline-block bg-[#010F22] text-[#82C8F9] border border-[#0A4BA8]">
+                User
               </span>
             </div>
           </button>
