@@ -1,0 +1,14 @@
+import { neon } from "@neondatabase/serverless";
+
+const databaseUrl =
+  (typeof import.meta !== "undefined" && import.meta.env?.VITE_NEON_DATABASE_URL) ||
+  (typeof process !== "undefined" && process.env?.VITE_NEON_DATABASE_URL) ||
+  "";
+
+export const isNeonConfigured = Boolean(
+  databaseUrl &&
+    (databaseUrl.startsWith("postgres://") || databaseUrl.startsWith("postgresql://")) &&
+    databaseUrl.includes("neon.tech")
+);
+
+export const sql = isNeonConfigured ? neon(databaseUrl) : null;

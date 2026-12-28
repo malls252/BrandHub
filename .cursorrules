@@ -1,0 +1,24 @@
+# COMPUTING ID BRAND HUB & CONTENT PLANNER - WORKSPACE RULES
+
+You are working on the Computing ID Social Media Specialist Brand Hub & Content Planner project.
+Always read and strictly adhere to `PROJECT_RULES.md` before making any modifications.
+
+## STRICT RULES (NEVER VIOLATE):
+1. **Zero Emoji Policy**: NO emojis in any UI labels, buttons, headers, or database rows. Use Feather Icons (`react-icons/fi`) and `BrandSocialIcons.jsx`.
+2. **Brand Name**: Strictly "Computing ID".
+3. **5-Column Kanban Order**:
+   - `Draft Design` -> `Revisi` -> `Review` -> `Siap Post` -> `Sudah Post`.
+   - `Revisi` column MUST always stay BEFORE `Review`.
+4. **Kanban Sizing**: Fixed column width (310px-320px) + smooth horizontal scroll. Do NOT make columns squish responsively.
+5. **RBAC Permissions**:
+   - Pegawai CANNOT move cards into `Revisi` (only Atasan can).
+   - Pegawai moving card out of `Revisi` CANNOT put it in `Draft` (can ONLY submit to `Review`).
+   - Pegawai CANNOT approve cards to `Siap Post` or `Sudah Post`.
+   - Cards in `Review` are locked for Pegawai during active review.
+   - Atasan has full review/approval/rejection rights.
+6. **Content Pillars Auto-Draft**:
+   - Clicking "Jadikan Draf" in `ContentPillars.jsx` MUST automatically create a card in `Draft Design`, save to DB, and navigate to `ContentPlanner.jsx`.
+7. **Undo Delete Toast**:
+   - Must remain 20 seconds (20,000 ms) with visual countdown progress bar.
+8. **Neon PostgreSQL Database**:
+   - Must always support `status IN ('draft', 'review', 'revision', 'ready', 'published')`, `comments JSONB`, and `needs_revision BOOLEAN`.
